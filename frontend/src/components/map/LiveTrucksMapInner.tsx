@@ -20,13 +20,24 @@ const TRUCK_SVG =
 
 function truckIcon(vehicle: LiveVehicle, selected: boolean): L.DivIcon {
   const heading = vehicle.heading_deg ?? 0
+  const marker = document.createElement("div")
+  marker.className = `truck-marker truck-marker--${vehicle.freshness}${selected ? " truck-marker--selected" : ""}`
+  marker.setAttribute("role", "img")
+  marker.setAttribute("aria-label", `Truck ${vehicle.vehicle_reg}`)
+  const glyph = document.createElement("span")
+  glyph.className = "truck-marker__glyph"
+  glyph.style.transform = `rotate(${heading}deg)`
+  glyph.innerHTML = TRUCK_SVG
+  marker.append(glyph)
+  if (selected) {
+    const tag = document.createElement("span")
+    tag.className = "truck-marker__tag"
+    tag.textContent = vehicle.vehicle_reg
+    marker.append(tag)
+  }
   return L.divIcon({
     className: "",
-    html:
-      `<div class="truck-marker truck-marker--${vehicle.status}${selected ? " truck-marker--selected" : ""}" role="img" aria-label="Truck ${vehicle.vehicle_reg}">` +
-      `<span class="truck-marker__glyph" style="transform: rotate(${heading}deg)">${TRUCK_SVG}</span>` +
-      (selected ? `<span class="truck-marker__tag">${vehicle.vehicle_reg}</span>` : "") +
-      `</div>`,
+    html: marker,
     iconSize: selected ? [44, 44] : [36, 36],
     iconAnchor: selected ? [22, 22] : [18, 18],
   })
@@ -85,7 +96,7 @@ function ClusteredMarkers({
   onSelect: (reg: string | null) => void
 }) {
   const map = useMap()
-  const [, setZoomTick] = useState(0)
+  const [zoomTick, setZoomTick] = useState(0)
   useEffect(() => {
     const bump = () => setZoomTick((t) => t + 1)
     map.on("zoomend moveend", bump)
@@ -100,13 +111,18 @@ function ClusteredMarkers({
       const p = map.latLngToContainerPoint([lat, lon])
       return { x: p.x, y: p.y }
     }
-    return clusterMarkers(
-      positioned.map((v) => ({ vehicle_reg: v.vehicle_reg, latitude: v.latitude as number, longitude: v.longitude as number })),
+    const nodes = positioned.map((v) => ({ vehicle_reg: v.vehicle_reg, latitude: v.latitude as number, longitude: v.longitude as number }))
+    const selected = nodes.filter((v) => v.vehicle_reg === selectedReg)
+    return [
+      ...clusterMarkers(
+      nodes.filter((v) => v.vehicle_reg !== selectedReg),
       project,
       40,
-    )
+      ),
+      ...clusterMarkers(selected, project, 40),
+    ]
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, vehicles, selectedReg])
+  }, [map, vehicles, selectedReg, zoomTick])
 
   const byReg = useMemo(() => new Map(vehicles.map((v) => [v.vehicle_reg, v])), [vehicles])
 
@@ -128,7 +144,9 @@ function ClusteredMarkers({
             </Tooltip>
           </Marker>
         ) : (
-          <Marker key={`cluster-${c.key}`} position={[c.lat, c.lon]} icon={clusterIcon(c.members.length)} keyboard={false}>
+          <Marker key={`cluster-${c.key}`} position={[c.lat, c.lon]} icon={clusterIcon(c.members.length)}
+            title={`Zoom to ${c.members.length} trucks`}
+            eventHandlers={{ click: () => map.setView([c.lat, c.lon], map.getZoom() + 2) }}>
             <Tooltip direction="top" offset={[0, -12]}>
               {c.members.map((m) => m.vehicle_reg).join(", ")}
             </Tooltip>
@@ -143,11 +161,12 @@ export type LiveTrucksMapProps = {
   vehicles: LiveVehicle[]
   selectedReg: string | null
   focusKey: string
+  showRoutes?: boolean
   onSelect: (reg: string | null) => void
   onReady: (map: LeafletMap) => void
 }
 
-export function LiveTrucksMapInner({ vehicles, selectedReg, focusKey, onSelect, onReady }: LiveTrucksMapProps) {
+export function LiveTrucksMapInner({ vehicles, selectedReg, focusKey, onSelect, onReady, showRoutes = true }: LiveTrucksMapProps) {
   const routes = useMemo<PlottedRoute[]>(
     () =>
       vehicles.flatMap((v) => {
@@ -169,14 +188,17 @@ export function LiveTrucksMapInner({ vehicles, selectedReg, focusKey, onSelect, 
     if (selected?.route_polyline) {
       try {
         const pts = decodePolyline6(selected.route_polyline)
-        if (pts.length > 1) return pts
+        if (pts.length > 1) {
+          if (selected.latitude != null && selected.longitude != null) pts.push([selected.latitude, selected.longitude])
+          return pts
+        }
       } catch {
         /* fall through */
       }
     }
     const pts: Array<[number, number]> = []
     for (const r of routes) pts.push(...r.points)
-    for (const v of vehicles) {
+    for (const v of selected ? [selected] : vehicles) {
       if (v.latitude != null && v.longitude != null) pts.push([v.latitude, v.longitude])
       if (v.origin.latitude != null && v.origin.longitude != null) pts.push([v.origin.latitude, v.origin.longitude])
       if (v.destination.latitude != null && v.destination.longitude != null) pts.push([v.destination.latitude, v.destination.longitude])
@@ -215,7 +237,7 @@ export function LiveTrucksMapInner({ vehicles, selectedReg, focusKey, onSelect, 
         />
         <FitController points={fitPoints} focusKey={focusKey} />
 
-        {routes.map((r) => (
+        {showRoutes && routes.map((r) => (
           <Polyline
             key={`route-${r.reg}`}
             positions={r.points}

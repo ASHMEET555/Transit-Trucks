@@ -1,20 +1,12 @@
 import { AppShell } from "@/components/AppShell"
 import { ProfileProvider } from "@/lib/ProfileContext"
 import { ThemeProvider } from "next-themes"
-import { Inter, Newsreader } from "next/font/google"
+import localFont from "next/font/local"
 import "./globals.css"
-import { siteConfig } from "./siteConfig"
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-  display: "swap",
-})
-
-const newsreader = Newsreader({
-  subsets: ["latin"],
-  variable: "--font-newsreader",
-  style: ["normal", "italic"],
+const geist = localFont({
+  src: "./fonts/GeistVF.woff",
+  variable: "--font-geist",
   display: "swap",
 })
 
@@ -31,7 +23,7 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full" suppressHydrationWarning>
       <body
-        className={`${inter.variable} ${newsreader.variable} h-full bg-canvas font-sans text-foreground antialiased`}
+        className={`${geist.variable} h-full bg-canvas font-sans text-foreground antialiased`}
       >
         <ThemeProvider
           defaultTheme="light"

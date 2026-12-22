@@ -133,11 +133,11 @@ const SelectContent = React.forwardRef<
         ref={forwardedRef}
         className={cx(
           // base
-          "relative z-50 overflow-hidden rounded-md border shadow-xl shadow-black/[2.5%]",
+          "relative z-50 flex flex-col overflow-hidden rounded-md border shadow-xl shadow-black/[2.5%]",
           // widths
           "min-w-[calc(var(--radix-select-trigger-width)-2px)] max-w-[95vw]",
           // heights
-          "max-h-[--radix-select-content-available-height]",
+          "max-h-[var(--radix-select-content-available-height)]",
           // background color
           "bg-popover",
           // text color
@@ -159,9 +159,9 @@ const SelectContent = React.forwardRef<
         <SelectScrollUpButton />
         <SelectPrimitives.Viewport
           className={cx(
-            "p-1",
+            "min-h-0 p-1",
             position === "popper" &&
-              "h-[var(--radix-select-trigger-height)] w-full min-w-[calc(var(--radix-select-trigger-width))]",
+              "w-full min-w-[var(--radix-select-trigger-width)]",
           )}
         >
           {children}

@@ -4,7 +4,7 @@ import { useProfile } from "@/lib/ProfileContext"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { AppSidebar } from "@/components/live-map/app-sidebar"
+import { AppSidebar, getSidebarItemsForRole } from "@/components/live-map/app-sidebar"
 import { COMPANIES, WORKSPACES } from "@/config/workspaces"
 import { apiRequest, extractItems } from "@/lib/api"
 import { memoryGet } from "@/lib/memoryStore"
@@ -51,16 +51,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoaded) return
     if (!isPublicPage && !isAuthenticated) {
-      router.replace("/login")
+      router.replace(pathname === "/live-map" ? "/login?next=live-map" : "/login")
     }
     if (isAuthPage && isAuthenticated) {
-      if (currentProfile?.role === "Driver") {
+      if (new URLSearchParams(window.location.search).get("next") === "live-map") {
+        router.replace("/live-map")
+      } else if (currentProfile?.role === "Driver") {
         router.replace("/trips")
       } else {
         router.replace("/dashboard")
       }
     }
-  }, [isAuthenticated, isLoaded, isPublicPage, isAuthPage, currentProfile, router])
+  }, [isAuthenticated, isLoaded, isPublicPage, isAuthPage, currentProfile, pathname, router])
 
   useEffect(() => {
     if (!isAuthenticated || isPublicPage) return
@@ -153,16 +155,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener("pointerdown", onPointerDown)
   }, [])
 
+  if (isPublicPage) {
+    return <>{children}</>
+  }
+
   if (!isLoaded) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas" role="status">
         <div className="size-8 animate-spin rounded-full border-2 border-primary border-t-transparent motion-reduce:animate-none" />
       </div>
     )
-  }
-
-  if (isPublicPage) {
-    return <>{children}</>
   }
 
   if (!isAuthenticated) {
@@ -332,6 +334,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
+        <nav aria-label="Mobile app navigation" className="flex gap-1 overflow-x-auto border-b border-border bg-card px-3 py-2 md:hidden">
+          {getSidebarItemsForRole(role).map(({ label, href }) => (
+            <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
+              className="shrink-0 rounded-md px-3 py-2 text-xs font-medium hover:bg-muted aria-[current=page]:bg-accent">
+              {label}
+            </Link>
+          ))}
+        </nav>
         <main className="flex-1 overflow-auto p-4 md:p-8">
           {children}
         </main>

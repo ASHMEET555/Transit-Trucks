@@ -136,6 +136,10 @@ export function CreateTripDialog({
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
+    if (!form.source_name || !form.destination_name || !form.vehicle_reg || !form.driver_license) {
+      setError("Select an origin, destination, vehicle, and driver before saving.")
+      return
+    }
     setSaving(true)
     setError(null)
     try {

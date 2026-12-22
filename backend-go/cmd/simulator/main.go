@@ -99,11 +99,11 @@ func postPosition(ctx context.Context, backendURL, token string, v *VehicleState
 		"longitude":       lon,
 		"heading_deg":     heading,
 		"speed_kmh":       v.SpeedMps * 3.6,
-		"recorded_at":     time.Now().UTC().Format(time.RFC3339),
+		"recorded_at":     time.Now().UTC(),
 		"source":          "simulator",
 		"fuel_pct":        v.FuelPct,
 		"odometer_km":     v.OdometerKm,
-		"driving_minutes": v.DrivingMinutes,
+		"driving_minutes": int(v.DrivingSeconds / 60),
 	}
 	if v.IsReefer && v.ReeferTempC != nil {
 		payload["reefer_temp_c"] = *v.ReeferTempC
@@ -169,7 +169,9 @@ func main() {
 				logger.Warn("no route geometry yet, skipping", "vehicle", tr.vehicleReg)
 				continue
 			}
-			if _, ok := routes[tr.vehicleReg]; !ok {
+			if state := states[tr.vehicleReg]; state == nil || state.TripID != tr.tripID {
+				delete(states, tr.vehicleReg)
+				delete(routes, tr.vehicleReg)
 				pts, err := app.DecodePolyline6(tr.polyline)
 				if err != nil || len(pts) < 2 {
 					logger.Warn("bad route geometry, skipping", "vehicle", tr.vehicleReg)
@@ -187,14 +189,18 @@ func main() {
 					tVal := -20.0
 					rTemp = &tVal
 				}
+				fuel := 78.0
+				if tr.vehicleReg == cfg.LowFuelVehicle {
+					fuel = 12.0
+				}
 				states[tr.vehicleReg] = &VehicleState{
 					VehicleReg:     tr.vehicleReg,
 					TripID:         tr.tripID,
 					DistM:          off,
-					FuelPct:        78.0,
+					FuelPct:        fuel,
 					OdometerKm:     tr.odometer,
 					ReeferTempC:    rTemp,
-					DrivingMinutes: 210,
+					DrivingSeconds: 210 * 60,
 					IsReefer:       isReefer,
 				}
 				logger.Info("tracking vehicle", "vehicle", tr.vehicleReg, "offset_m", off)

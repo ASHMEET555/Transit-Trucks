@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/components/Select"
 import { RealtimeIndicator } from "@/components/RealtimeIndicator"
-import { ApiError, apiRequest, extractItems } from "@/lib/api"
+import { ApiError, apiRequest, fetchAllItems } from "@/lib/api"
 import { useProfile } from "@/lib/ProfileContext"
 import { canWrite, hasRouteAccess } from "@/lib/rbacConfig"
 import { useFleetEvents } from "@/lib/realtime/useFleetEvents"
@@ -75,15 +75,15 @@ export default function TripsPage() {
     setListError(null)
     try {
       const [tripData, vehicleData, driverData, destinationData] = await Promise.all([
-        apiRequest<unknown>("/trips/"),
-        apiRequest<unknown>("/fleet/vehicles"),
-        apiRequest<unknown>("/fleet/drivers"),
-        apiRequest<unknown>("/destinations/"),
+        fetchAllItems<Trip>("/trips/"),
+        fetchAllItems<VehicleOption>("/fleet/vehicles"),
+        fetchAllItems<DriverOption>("/fleet/drivers"),
+        fetchAllItems<DestinationOption>("/destinations/"),
       ])
-      setTrips(extractItems<Trip>(tripData))
-      setVehicles(extractItems<VehicleOption>(vehicleData))
-      setDrivers(extractItems<DriverOption>(driverData))
-      setDestinations(extractItems<DestinationOption>(destinationData))
+      setTrips(tripData)
+      setVehicles(vehicleData)
+      setDrivers(driverData)
+      setDestinations(destinationData)
       setListState("ready")
     } catch (err) {
       if (!silent) {

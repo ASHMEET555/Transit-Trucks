@@ -170,6 +170,12 @@ func (a *App) handleCreateTrip(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if strings.TrimSpace(req.SourceName) == "" || strings.TrimSpace(req.DestinationName) == "" ||
+		strings.TrimSpace(req.VehicleReg) == "" || strings.TrimSpace(req.DriverLicense) == "" {
+		httpx.WriteError(w, r, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "Source, destination, vehicle and driver are required.", nil)
+		return
+	}
+
 	if req.SourceName == req.DestinationName {
 		httpx.WriteError(w, r, http.StatusUnprocessableEntity, "SAME_ENDPOINTS", "Source and destination hubs must be different.", nil)
 		return

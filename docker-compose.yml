@@ -1,82 +1,91 @@
-version: "3.9"
+x-backend: &backend
+  image: transitops/backend:local
+  build: ./backend-go
+  environment: &backend-env
+    DATABASE_URL: postgres://transitops:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}@postgres:5432/transitops?sslmode=disable
+    ENV: ${TRANSITOPS_ENV:-local}
+    ALLOWED_ORIGINS: ${PUBLIC_ORIGIN:-http://localhost:8080}
+    COOKIE_DOMAIN: ${COOKIE_DOMAIN:-localhost}
+    SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET}
+    METRICS_TOKEN: ${METRICS_TOKEN:-}
+    JOB_SECRET: ${JOB_SECRET:-}
+    SIM_ENABLED: ${SIM_ENABLED:-0}
+    OSRM_URL: ${OSRM_URL:-http://localhost:5000}
 
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_USER: transitops
-      POSTGRES_PASSWORD: transitops
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
       POSTGRES_DB: transitops
-    ports:
-      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U transitops -d transitops"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
     volumes:
-      - transitops_pg:/var/lib/postgresql/data
+      - go_postgres:/var/lib/postgresql/data
 
-  backend:
-    build:
-      context: ./backend
-    environment:
-      DB_BACKEND: postgres
-      POSTGRES_DSN: postgresql://transitops:transitops@postgres:5432/transitops
-      SECRET_KEY: local-dev-secret-key
-    ports:
-      - "8000:8000"
+  migrate:
+    <<: *backend
+    entrypoint: ["/migrate"]
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   backend-go:
-    build:
-      context: ./backend-go
-    environment:
-      POSTGRES_DSN: postgresql://transitops:transitops@postgres:5432/transitops
-      SECRET_KEY: local-dev-secret-key
-    ports:
-      - "8001:8000"
+    <<: *backend
     depends_on:
-      - postgres
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
 
   frontend:
-    build:
-      context: ./frontend
+    build: ./frontend
+    restart: unless-stopped
+
+  gateway:
+    image: caddy:2-alpine
     environment:
-      NEXT_PUBLIC_API_URL: http://localhost:8000/api
+      CADDY_SITE: ${CADDY_SITE:-:8080}
     ports:
-      - "3000:3000"
+      - "${GATEWAY_BIND:-127.0.0.1:8080:8080}"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
     depends_on:
-      - backend
+      - frontend
+      - backend-go
+    restart: unless-stopped
 
-  # Dev-only OSRM demo server (<=1rps). Prepare the extract first, see
-  # backend-go/docs/OSRM.md, and place region.osrm (+ sidecars) in ./osrm-data.
-  osrm:
-    image: osrm/osrm-backend
-    ports:
-      - "5000:5000"
-    volumes:
-      - ./osrm-data:/data
-    command: osrm-routed --algorithm mld /data/region.osrm
-
-  # Dev-only vehicle simulator. Runs only with the sim profile:
-  #   SIM_ENABLED=1 docker compose --profile sim up simulator
-  # SIM_ENABLED=1 is required so the backend accepts simulator ingest.
-  # The service is env-gated: without SIM_ENABLED=1 the container idles.
-  # Run: SIM_ENABLED=1 SIM_ADMIN_PASSWORD=... docker compose up simulator
-  # Docs: backend-go/docs/SIMULATOR.md and backend-go/docs/OSRM.md.
-  simulator:
-    image: golang:1.26.10
-    working_dir: /src
-    volumes:
-      - ./backend-go:/src
-    command: sh -c 'if [ "$$SIM_ENABLED" = "1" ]; then exec go run ./cmd/simulator; else echo simulator idle - set SIM_ENABLED=1 to run; sleep infinity; fi'
+  seed:
+    <<: *backend
+    profiles: ["demo"]
     environment:
+      <<: *backend-env
+      SEED_PASSWORD: ${SEED_PASSWORD:-}
+    entrypoint: ["/seed"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  simulator:
+    <<: *backend
+    profiles: ["demo"]
+    environment:
+      <<: *backend-env
       BACKEND_URL: http://backend-go:8000
-      POSTGRES_DSN: postgresql://transitops:transitops@postgres:5432/transitops
-      SIM_ENABLED: ${SIM_ENABLED:-0}
-      OSRM_URL: http://osrm:5000
       SIM_ADMIN_EMAIL: ${SIM_ADMIN_EMAIL:-admin@transitops.com}
-      SIM_ADMIN_PASSWORD: ${SIM_ADMIN_PASSWORD:-}
+      SIM_ADMIN_PASSWORD: ${SEED_PASSWORD:-}
+      SIM_LOW_FUEL_VEHICLE: ${SIM_LOW_FUEL_VEHICLE:-VH-1002}
+    entrypoint: ["/simulator"]
     depends_on:
       - backend-go
-      - osrm
+    restart: on-failure
 
 volumes:
-  transitops_pg:
+  go_postgres:
+  caddy_data:
+  caddy_config:

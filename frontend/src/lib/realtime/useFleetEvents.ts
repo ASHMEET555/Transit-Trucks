@@ -68,8 +68,9 @@ export function useFleetEvents(options: UseFleetEventsOptions = {}) {
       if (isUnmountedRef.current) return
 
       // 2. Build WebSocket URL
-      const baseWsUrl = BACKEND_URL.replace(/^http/, "ws")
-      const wsUrl = `${baseWsUrl}/ws?ticket=${encodeURIComponent(ticket)}`
+      const wsUrl = new URL(`${BACKEND_URL}/ws`, window.location.origin)
+      wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:"
+      wsUrl.searchParams.set("ticket", ticket)
 
       const ws = new WebSocket(wsUrl)
       socketRef.current = ws
@@ -101,6 +102,8 @@ export function useFleetEvents(options: UseFleetEventsOptions = {}) {
             ids: raw.ids || raw.payload || {},
             occurred_at: raw.occurred_at || new Date().toISOString(),
           }
+          // The map polls positions independently. Operational views refresh on state changes.
+          if (event.type === "vehicle.position_updated") return
           if (process.env.NEXT_PUBLIC_E2E === "1" && typeof window !== "undefined") {
             const win = window as any
             win.__fleetEventLog = win.__fleetEventLog || []

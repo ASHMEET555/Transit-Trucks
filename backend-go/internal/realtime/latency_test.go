@@ -28,7 +28,7 @@ func TestCompulsory_EventDeliveryLatency(t *testing.T) {
 	defer pool.Close()
 	ctx := context.Background()
 
-	dsn := "postgresql://transitops:transitops@localhost:5432/transitops?sslmode=disable"
+	dsn := pool.Config().ConnConfig.ConnString()
 
 	cfg := app.Config{
 		Secret:         "phase5-latency-verification-secret-32-chars",

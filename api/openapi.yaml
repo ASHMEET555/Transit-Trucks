@@ -1515,7 +1515,38 @@ components:
                 enum: [osrm, approximate]
               status:
                 type: string
+                enum: [on_route, at_stop, delayed, off_route, breakdown, no_signal]
+              freshness:
+                type: string
                 enum: [no_position, fresh, stale, old]
+              alerts:
+                type: array
+                items:
+                  type: string
+              driver_name:
+                type: string
+              driver_license:
+                type: string
+              cargo_weight:
+                type: number
+              cargo_type:
+                type: string
+              eta:
+                type: string
+                format: date-time
+                nullable: true
+              miles_remaining:
+                type: number
+                nullable: true
+              delay_minutes:
+                type: integer
+                description: Minutes above the OSRM travel-time baseline measured from dispatch
+              fuel_pct:
+                type: number
+              reefer_temp_c:
+                type: number
+              driving_minutes:
+                type: integer
               reason:
                 type: string
                 nullable: true

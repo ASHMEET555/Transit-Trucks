@@ -29,6 +29,19 @@ export function extractItems<T>(data: T[] | PaginatedResponse<T> | unknown): T[]
   return []
 }
 
+export async function fetchAllItems<T>(path: string): Promise<T[]> {
+  const items: T[] = []
+  const separator = path.includes("?") ? "&" : "?"
+  let cursor: string | null = null
+  do {
+    const suffix: string = cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""
+    const page = await apiRequest<PaginatedResponse<T> | T[]>(`${path}${separator}limit=100${suffix}`)
+    items.push(...extractItems<T>(page))
+    cursor = Array.isArray(page) ? null : page.next_cursor
+  } while (cursor)
+  return items
+}
+
 type RequestOptions = {
   method?: string
   body?: unknown

@@ -1,6 +1,6 @@
 "use client"
 
-import { etaLabel, progressWidthPct } from "@/lib/live/liveUtils.mjs"
+import { progressWidthPct } from "@/lib/live/liveUtils.mjs"
 import type { LiveVehicle } from "@/lib/live/liveTypes"
 
 // Dark forest trip card for the selected truck. Every number shown comes
@@ -20,11 +20,11 @@ export function TripProgressCard({ vehicle }: { vehicle: LiveVehicle | null }) {
 
   const hasPosition = vehicle.latitude != null && vehicle.longitude != null
   const pct = vehicle.progress_pct ?? null
-  const remainingM =
-    vehicle.route_length_m != null && vehicle.progress_m != null
-      ? Math.max(0, vehicle.route_length_m - vehicle.progress_m)
-      : null
-  const eta = etaLabel(remainingM, vehicle.speed_kmh)
+  const eta = vehicle.eta ? new Date(vehicle.eta).toLocaleTimeString(undefined, {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }) : null
 
   return (
     <section aria-label={`Trip ${vehicle.trip_id}`} className="rounded-3xl bg-primary p-5 text-primary-foreground">
@@ -44,7 +44,7 @@ export function TripProgressCard({ vehicle }: { vehicle: LiveVehicle | null }) {
       ) : (
         <p className="mt-4 text-sm opacity-80" role="status">
           {vehicle.vehicle_reg} · {pct != null ? `${pct.toFixed(1)}% of route` : "progress unavailable"}
-          {vehicle.route_provider === "approximate" ? " · road route pending" : ""}
+          {vehicle.route_provider === "approximate" ? " · approximate route" : ""}
         </p>
       )}
 
@@ -62,16 +62,12 @@ export function TripProgressCard({ vehicle }: { vehicle: LiveVehicle | null }) {
         />
       </div>
 
-      <div className="mt-4 flex items-center justify-between text-sm">
-        <span className="inline-flex items-center gap-2 opacity-80">
-          <span aria-hidden="true" className="size-2 rounded-full bg-signal" />
-          {vehicle.origin.name}
-        </span>
-        <span className="inline-flex items-center gap-2 opacity-80">
-          {vehicle.destination.name}
-          <span aria-hidden="true" className="size-2 rounded-full bg-sand" />
-        </span>
-      </div>
+      <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
+        <div><dt className="text-xs opacity-75">Speed</dt><dd>{vehicle.speed_kmh == null ? "—" : `${Math.round(vehicle.speed_kmh)} km/h`}</dd></div>
+        <div><dt className="text-xs opacity-75">Fuel</dt><dd>{vehicle.fuel_pct == null ? "—" : `${Math.round(vehicle.fuel_pct)}%`}</dd></div>
+        <div><dt className="text-xs opacity-75">Remaining</dt><dd>{vehicle.miles_remaining == null ? "—" : `${Math.round(vehicle.miles_remaining)} mi`}</dd></div>
+        {vehicle.reefer_temp_c != null && <div><dt className="text-xs opacity-75">Trailer temperature</dt><dd>{vehicle.reefer_temp_c.toFixed(1)} °C</dd></div>}
+      </dl>
 
       <p className="mt-3 text-sm opacity-80">
         {eta ? (
@@ -81,7 +77,8 @@ export function TripProgressCard({ vehicle }: { vehicle: LiveVehicle | null }) {
         ) : (
           "ETA unavailable"
         )}
-        {hasPosition && pct == null && " · last known progress shown"}
+        {vehicle.delay_minutes > 15 && ` · ${vehicle.delay_minutes} min over route baseline`}
+        {vehicle.source === "simulator" && " · simulated GPS"}
       </p>
     </section>
   )

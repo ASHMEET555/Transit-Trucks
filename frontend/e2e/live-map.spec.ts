@@ -2,10 +2,9 @@ import { test, expect, Page, BrowserContext } from "@playwright/test"
 import AxeBuilder from "@axe-core/playwright"
 import { execSync } from "node:child_process"
 import { randomUUID } from "node:crypto"
-import path from "node:path"
 
-const API = "http://localhost:8000/api/v1"
-const LOG_DIR = path.join(__dirname, "../../docs/live-map/logs")
+const API = process.env.E2E_API_URL || "http://localhost:8000/api/v1"
+const DB_CONTAINER = process.env.E2E_DB_CONTAINER || "transit-trucks-postgres-1"
 
 // Nine-point road-style fixture polyline (same shape as the backend fixture).
 const FIXTURE_POLYLINE =
@@ -110,11 +109,6 @@ test.describe("Live map: simulated trucks on road routes", () => {
     expect(loginRes.status(), await loginRes.text()).toBe(200)
     fixtureToken = ((await loginRes.json()) as { token: string }).token
     const token = fixtureToken
-    execSync(
-      `docker exec transit-trucks-postgres-1 psql -U transitops -d transitops -c "UPDATE trips SET status = 'Cancelled' WHERE vehicle_reg LIKE 'VH-E2E-%' AND status = 'Dispatched'; DELETE FROM vehicle_positions WHERE vehicle_reg LIKE 'VH-E2E-%'; DELETE FROM route_geometries WHERE origin_id LIKE 'E2E Hub%';"`,
-      { stdio: "pipe" },
-    )
-
     const page = await browser.newPage()
     try {
       for (const hub of [hubA, hubB]) {
@@ -122,7 +116,7 @@ test.describe("Live map: simulated trucks on road routes", () => {
       }
       // Cache a road-style route so dispatch is a cache hit (no OSRM in CI).
       execSync(
-        `docker exec transit-trucks-postgres-1 psql -U transitops -d transitops -c "INSERT INTO route_geometries (origin_id, destination_id, polyline6, distance_m, duration_s, provider) VALUES ('${hubA}', '${hubB}', '${FIXTURE_POLYLINE}', 1480000.5, 49200.0, 'osrm') ON CONFLICT (origin_id, destination_id) DO NOTHING;"`,
+        `docker exec ${DB_CONTAINER} psql -U transitops -d transitops -c "INSERT INTO route_geometries (origin_id, destination_id, polyline6, distance_m, duration_s, provider) VALUES ('${hubA}', '${hubB}', '${FIXTURE_POLYLINE}', 1480000.5, 49200.0, 'osrm') ON CONFLICT (origin_id, destination_id) DO NOTHING;"`,
         { stdio: "pipe" },
       )
       for (let i = 0; i < 2; i++) {
@@ -179,20 +173,23 @@ test.describe("Live map: simulated trucks on road routes", () => {
     try {
       if (tripIds.length > 0) {
         execSync(
-          `docker exec transit-trucks-postgres-1 psql -U transitops -d transitops -c "UPDATE trips SET status = 'Cancelled' WHERE id IN (${tripIds.join(",")}); DELETE FROM vehicle_positions WHERE vehicle_reg IN ('${regs[0]}','${regs[1]}'); DELETE FROM route_geometries WHERE origin_id='${hubA}';"`,
+          `docker exec ${DB_CONTAINER} psql -U transitops -d transitops -c "DELETE FROM vehicle_positions WHERE vehicle_reg IN ('${regs[0]}','${regs[1]}'); DELETE FROM trips WHERE id IN (${tripIds.join(",")}); DELETE FROM route_geometries WHERE origin_id='${hubA}';"`,
           { stdio: "pipe" },
         )
       }
     } finally {
-      await sharedCtx.close()
+      await sharedCtx?.close()
     }
   })
 
   test("overview: a marker moves between snapshots 5 seconds apart", async () => {
     const page = await sharedCtx.newPage()
-    await page.goto("/dashboard")
-    await expect(page.locator(".truck-marker").first()).toBeVisible({ timeout: 15000 })
-    const box0 = await page.locator(".truck-marker").first().boundingBox()
+    await page.goto("/live-map")
+    await page.getByRole("searchbox", { name: "Search dispatched trucks" }).fill(regs[0])
+    const marker = page.getByRole("img", { name: `Truck ${regs[0]}`, exact: true })
+    await expect(marker).toBeVisible({ timeout: 15000 })
+    await page.waitForTimeout(900)
+    const box0 = await marker.boundingBox()
     expect(box0).not.toBeNull()
 
     await api(page, "POST", "/telemetry/positions", {
@@ -205,7 +202,7 @@ test.describe("Live map: simulated trucks on road routes", () => {
       source: "simulator",
     })
     await page.waitForTimeout(5000)
-    const box1 = await page.locator(".truck-marker").first().boundingBox()
+    const box1 = await marker.boundingBox()
     expect(box1).not.toBeNull()
     expect(
       Math.abs(box1!.x - box0!.x) + Math.abs(box1!.y - box0!.y),
@@ -214,7 +211,7 @@ test.describe("Live map: simulated trucks on road routes", () => {
     await page.close()
   })
 
-  test("each rendered route has more than 2 points and dropdown changes the card", async () => {
+  test("road geometry renders and selecting a truck opens the dispatch brief", async () => {
     const page = await sharedCtx.newPage()
     const live = await api(page, "GET", "/live/vehicles")
     const ours = (live.items as any[]).filter((v) => regs.includes(v.vehicle_reg))
@@ -224,13 +221,17 @@ test.describe("Live map: simulated trucks on road routes", () => {
       expect(decodeCount(v.route_polyline)).toBeGreaterThan(2)
     }
 
-    await page.goto("/dashboard")
-    await expect(page.locator(".truck-marker").first()).toBeVisible({ timeout: 15000 })
+    await page.goto("/live-map")
     await expect(page.locator("path.route-line").first()).toBeAttached({ timeout: 10000 })
 
-    await page.locator('button[aria-haspopup="listbox"]').click()
-    await page.getByRole("option", { name: new RegExp(regs[1]) }).click()
+    await page.getByRole("button", { name: new RegExp(`^${regs[1]}`) }).click()
     await expect(page.getByLabel(/Trip \d+/)).toContainText(regs[1])
+    await expect(page.getByRole("heading", { name: "Dispatch brief" })).toBeVisible()
+    const routes = page.getByRole("switch", { name: "Show routes" })
+    await routes.click()
+    await expect(page.locator("path.route-line")).toHaveCount(0)
+    await routes.click()
+    await expect(page.locator("path.route-line").first()).toBeAttached()
     await page.close()
   })
 
@@ -238,12 +239,12 @@ test.describe("Live map: simulated trucks on road routes", () => {
     { name: "1440px", width: 1440, height: 900 },
     { name: "390px", width: 390, height: 844 },
   ]) {
-    test(`overview screenshot and a11y at ${vp.name}`, async () => {
+    test(`live map accessibility at ${vp.name}`, async () => {
       const page = await sharedCtx.newPage()
       await page.setViewportSize({ width: vp.width, height: vp.height })
-      await page.goto("/dashboard")
-      await expect(page.locator(".truck-marker").first()).toBeVisible({ timeout: 15000 })
-      await page.screenshot({ path: path.join(LOG_DIR, `overview-${vp.name}.png`), fullPage: true })
+      await page.goto("/live-map")
+      await page.getByRole("button", { name: new RegExp(`^${regs[0]}`) }).click()
+      await expect(page.getByRole("img", { name: `Truck ${regs[0]}`, exact: true })).toBeVisible()
       const results = await new AxeBuilder({ page }).analyze()
       const serious = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical")
       expect(serious, JSON.stringify(serious.map((v) => v.id))).toEqual([])

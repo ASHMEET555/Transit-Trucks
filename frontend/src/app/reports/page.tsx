@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@/components/Table"
 import { CardShell } from "@/components/fleet/card-shell"
-import { ApiError, apiRequest, extractItems } from "@/lib/api"
+import { ApiError, fetchAllItems } from "@/lib/api"
 import { useProfile } from "@/lib/ProfileContext"
 import { hasRouteAccess } from "@/lib/rbacConfig"
 import { useFleetEvents } from "@/lib/realtime/useFleetEvents"
@@ -138,14 +138,14 @@ export default function ReportsPage() {
     setState("loading")
     setError(null)
     Promise.all([
-      apiRequest<unknown>("/trips/"),
-      apiRequest<unknown>("/expenses"),
-      apiRequest<unknown>("/fleet/vehicles"),
+      fetchAllItems<TripExtra>("/trips/"),
+      fetchAllItems<ExpenseRow>("/expenses"),
+      fetchAllItems<VehicleRow>("/fleet/vehicles"),
     ])
       .then(([tripData, expenseData, vehicleData]) => {
-        setTrips(extractItems<TripExtra>(tripData))
-        setExpenses(extractItems<ExpenseRow>(expenseData))
-        setVehicles(extractItems<VehicleRow>(vehicleData))
+        setTrips(tripData)
+        setExpenses(expenseData)
+        setVehicles(vehicleData)
         setState("ready")
       })
       .catch((err) => {

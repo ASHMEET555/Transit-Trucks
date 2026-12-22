@@ -4,7 +4,7 @@ export type LiveHubRef = {
   longitude: number | null
 }
 
-export type LiveVehicleStatus = "no_position" | "fresh" | "stale" | "old"
+export type LiveVehicleStatus = "on_route" | "at_stop" | "delayed" | "off_route" | "breakdown" | "no_signal"
 
 export type LiveVehicle = {
   vehicle_reg: string
@@ -24,6 +24,16 @@ export type LiveVehicle = {
   route_polyline: string | null
   route_provider: string | null
   status: LiveVehicleStatus
+  freshness: "no_position" | "fresh" | "stale" | "old"
+  alerts: string[]
+  driver_name?: string | null
+  cargo_type: string
+  cargo_weight: number
+  fuel_pct?: number | null
+  reefer_temp_c?: number | null
+  eta: string | null
+  delay_minutes: number
+  miles_remaining: number | null
   reason?: string | null
 }
 

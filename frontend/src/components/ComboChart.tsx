@@ -848,7 +848,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
               )}
             </XAxis>
             <YAxis
-              yAxisId={enableBiaxial ? "left" : undefined}
+              yAxisId={enableBiaxial ? "left" : 0}
               width={mergedBarSeries.yAxisWidth}
               hide={!mergedBarSeries.showYAxis}
               axisLine={false}
@@ -1003,7 +1003,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             ) : null}
             {mergedBarSeries.categories.map((category) => (
               <Bar
-                yAxisId={enableBiaxial ? "left" : undefined}
+                yAxisId={enableBiaxial ? "left" : 0}
                 className={cx(
                   getColorClassName(
                     barCategoryColors.get(category) as AvailableChartColorsKeys,
@@ -1028,7 +1028,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
             {onValueChange
               ? mergedLineSeries.categories.map((category) => (
                   <Line
-                    yAxisId={enableBiaxial ? "right" : undefined}
+                    yAxisId={enableBiaxial ? "right" : 0}
                     className={cx("cursor-pointer")}
                     strokeOpacity={0}
                     key={category}
@@ -1051,7 +1051,7 @@ const ComboChart = React.forwardRef<HTMLDivElement, ComboChartProps>(
               : null}
             {mergedLineSeries.categories.map((category) => (
               <Line
-                yAxisId={enableBiaxial ? "right" : undefined}
+                yAxisId={enableBiaxial ? "right" : 0}
                 className={cx(
                   getColorClassName(
                     lineCategoryColors.get(

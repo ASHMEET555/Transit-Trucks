@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+
+	"github.com/google/uuid"
 )
 
 func TestAuth_ExpectedRoleAndValidation(t *testing.T) {
@@ -15,12 +17,15 @@ func TestAuth_ExpectedRoleAndValidation(t *testing.T) {
 	}
 
 	app := setupTestApp(t, pool, true)
+	email := "expected-role-" + uuid.NewString() + "@transitops.com"
+	createTestUserAndLogin(t, app, email, "Fleet Manager")
+	const password = "StrongPass123!"
 
 	// 1. Unknown field returns 422
 	{
 		body := map[string]any{
-			"email":         "fleet@transitops.com",
-			"password":      "truck@555",
+			"email":         email,
+			"password":      password,
 			"unknown_field": "disallowed",
 		}
 		raw, _ := json.Marshal(body)
@@ -37,8 +42,8 @@ func TestAuth_ExpectedRoleAndValidation(t *testing.T) {
 	// 2. Invalid expected_role returns 422
 	{
 		body := map[string]any{
-			"email":         "fleet@transitops.com",
-			"password":      "truck@555",
+			"email":         email,
+			"password":      password,
 			"expected_role": "SuperAdmin",
 		}
 		raw, _ := json.Marshal(body)
@@ -55,8 +60,8 @@ func TestAuth_ExpectedRoleAndValidation(t *testing.T) {
 	// 3. No expected_role returns 200 (backward compatibility)
 	{
 		body := map[string]any{
-			"email":     "fleet@transitops.com",
-			"password":  "truck@555",
+			"email":     email,
+			"password":  password,
 			"workspace": "us-east-1",
 			"company":   "acme-freight",
 		}
@@ -74,8 +79,8 @@ func TestAuth_ExpectedRoleAndValidation(t *testing.T) {
 	// 4. Correct expected_role returns 200
 	{
 		body := map[string]any{
-			"email":         "fleet@transitops.com",
-			"password":      "truck@555",
+			"email":         email,
+			"password":      password,
 			"expected_role": "Fleet Manager",
 		}
 		raw, _ := json.Marshal(body)
@@ -92,8 +97,8 @@ func TestAuth_ExpectedRoleAndValidation(t *testing.T) {
 	// 5. Wrong expected_role returns 403 ROLE_MISMATCH
 	{
 		body := map[string]any{
-			"email":         "fleet@transitops.com",
-			"password":      "truck@555",
+			"email":         email,
+			"password":      password,
 			"expected_role": "Driver",
 		}
 		raw, _ := json.Marshal(body)

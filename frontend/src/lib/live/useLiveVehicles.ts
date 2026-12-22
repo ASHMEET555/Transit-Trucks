@@ -5,10 +5,7 @@ import { BACKEND_URL } from "@/data/data"
 import type { LiveVehicle } from "./liveTypes"
 
 function liveUrl(): string {
-  const base = BACKEND_URL.endsWith("/api/v1")
-    ? BACKEND_URL.slice(0, -"/api/v1".length)
-    : BACKEND_URL
-  return `${base}/api/v1/live/vehicles`
+  return `${BACKEND_URL}/live/vehicles`
 }
 
 export type LiveState = {
@@ -28,13 +25,25 @@ export function useLiveVehicles({ enabled = true }: { enabled?: boolean } = {}):
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const etagRef = useRef<string | null>(null)
+  const pending = useRef<AbortController | null>(null)
 
   const refetch = useCallback(async () => {
+    if (!enabled || pending.current) return
+    const controller = new AbortController()
+    pending.current = controller
     try {
       const headers: Record<string, string> = {}
       if (etagRef.current) headers["If-None-Match"] = etagRef.current
-      const response = await fetch(liveUrl(), { headers, credentials: "include" })
-      if (response.status === 304) return
+      const response = await fetch(liveUrl(), {
+        headers,
+        credentials: "include",
+        signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+      })
+      if (response.status === 304) {
+        setLastSyncAt(new Date().toISOString())
+        setError(null)
+        return
+      }
       if (response.status === 401) {
         if (typeof window !== "undefined" && !window.location.pathname.includes("/login")) {
           window.location.href = "/login"
@@ -42,18 +51,24 @@ export function useLiveVehicles({ enabled = true }: { enabled?: boolean } = {}):
         throw new Error("Unauthorized - please sign in again")
       }
       if (!response.ok) throw new Error(`Live request failed (${response.status})`)
-      const tag = response.headers.get("ETag")
-      if (tag) etagRef.current = tag
       const data = (await response.json()) as { items?: LiveVehicle[] }
-      setVehicles(Array.isArray(data.items) ? data.items : [])
+      if (controller.signal.aborted) return
+      if (!Array.isArray(data.items)) throw new Error("Invalid live fleet response")
+      etagRef.current = response.headers.get("ETag")
+      setVehicles(data.items)
       setLastSyncAt(new Date().toISOString())
       setError(null)
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load live vehicles")
+      if (!controller.signal.aborted) {
+        setError(err instanceof Error ? err.message : "Failed to load live vehicles")
+      }
     } finally {
-      setLoading(false)
+      if (pending.current === controller) {
+        pending.current = null
+        setLoading(false)
+      }
     }
-  }, [])
+  }, [enabled])
 
   useEffect(() => {
     if (!enabled) {
@@ -63,7 +78,11 @@ export function useLiveVehicles({ enabled = true }: { enabled?: boolean } = {}):
     setLoading(true)
     void refetch()
     const timer = setInterval(() => void refetch(), 2000)
-    return () => clearInterval(timer)
+    return () => {
+      clearInterval(timer)
+      pending.current?.abort()
+      pending.current = null
+    }
   }, [enabled, refetch])
 
   return { vehicles, lastSyncAt, loading, error, refetch }

@@ -30,7 +30,6 @@ import {
 } from "@/components/Drawer"
 import { CardShell } from "@/components/fleet/card-shell"
 import { ApiError, apiRequest } from "@/lib/api"
-import { memoryGet, memorySet } from "@/lib/memoryStore"
 import { useProfile } from "@/lib/ProfileContext"
 import { RBAC_CONFIG } from "@/lib/rbacConfig"
 import { EmptyNote, ForbiddenBlock } from "../dashboard/_components/states"
@@ -45,46 +44,15 @@ type MeResponse = {
 
 type ManagedUser = {
   id: string
-  name: string
   email: string
-  phone: string
   role: string
+  is_active: boolean
+  driver_license?: string
 }
 
-const USERS_STORAGE_KEY = "transit.users.v1"
 const USERS_PAGE_SIZE = 6
 const MANAGED_ROLES = Object.keys(RBAC_CONFIG)
-
-const SEED_USERS: ManagedUser[] = [
-  {
-    id: "seed-ops-admin",
-    name: "Ops Admin",
-    email: "admin@transitops.com",
-    phone: "9820098200",
-    role: "Admin",
-  },
-  {
-    id: "seed-fleet-manager",
-    name: "Fleet Manager",
-    email: "fleet@transitops.com",
-    phone: "9811098110",
-    role: "Fleet Manager",
-  },
-]
-
-function loadUsers(): ManagedUser[] {
-  try {
-    const raw = memoryGet(USERS_STORAGE_KEY)
-    if (!raw) {
-      memorySet(USERS_STORAGE_KEY, JSON.stringify(SEED_USERS))
-      return SEED_USERS
-    }
-    const parsed = JSON.parse(raw) as ManagedUser[]
-    return Array.isArray(parsed) ? parsed : SEED_USERS
-  } catch {
-    return SEED_USERS
-  }
-}
+const initialUserForm = { email: "", password: "", driverLicense: "", role: "Driver" }
 
 export default function SettingsPage() {
   const { logout } = useProfile()
@@ -100,8 +68,10 @@ export default function SettingsPage() {
   const [users, setUsers] = useState<ManagedUser[] | null>(null)
   const [usersPage, setUsersPage] = useState(1)
   const [userDrawerOpen, setUserDrawerOpen] = useState(false)
-  const [userForm, setUserForm] = useState({ name: "", email: "", phone: "", role: "Driver" })
+  const [userForm, setUserForm] = useState(initialUserForm)
   const [userError, setUserError] = useState<string | null>(null)
+  const [listError, setListError] = useState<string | null>(null)
+  const [pendingUser, setPendingUser] = useState<string | null>(null)
 
   const isUsersAdmin = me?.role === "Admin"
 
@@ -123,32 +93,46 @@ export default function SettingsPage() {
   }, [])
 
   useEffect(() => {
-    setUsers(loadUsers())
-  }, [])
+    if (!isUsersAdmin) return
+    apiRequest<ManagedUser[]>("/users").then(setUsers)
+      .catch((e) => setListError(e instanceof ApiError ? e.detail : "Failed to load users"))
+  }, [isUsersAdmin])
 
-  function persistUsers(next: ManagedUser[]) {
-    setUsers(next)
-    memorySet(USERS_STORAGE_KEY, JSON.stringify(next))
+  async function saveUser(event: React.FormEvent) {
+    event.preventDefault()
+    setUserError(null)
+    setPendingUser("new")
+    try {
+      const user = await apiRequest<ManagedUser>("/users", {
+        method: "POST",
+        body: { email: userForm.email.trim(), role: userForm.role, password: userForm.password,
+          driver_license: userForm.role === "Driver" ? userForm.driverLicense.trim() : undefined },
+      })
+      setUsers((current) => [user, ...(current ?? [])])
+      setUserForm(initialUserForm)
+      setUserDrawerOpen(false)
+      setUsersPage(1)
+    } catch (error) {
+      setUserError(error instanceof ApiError ? error.detail : "Failed to create user")
+    } finally {
+      setPendingUser(null)
+    }
   }
 
-  function saveUser(event: React.FormEvent) {
-    event.preventDefault()
-    if (!userForm.name.trim() || !userForm.email.trim()) {
-      setUserError("User needs a name and an email.")
-      return
+  async function toggleUser(user: ManagedUser) {
+    setListError(null)
+    setPendingUser(user.id)
+    try {
+      const updated = await apiRequest<ManagedUser>(`/users/${user.id}`, {
+        method: "PATCH",
+        body: { is_active: !user.is_active },
+      })
+      setUsers((current) => current?.map((item) => item.id === updated.id ? updated : item) ?? null)
+    } catch (error) {
+      setListError(error instanceof ApiError ? error.detail : "Failed to update user")
+    } finally {
+      setPendingUser(null)
     }
-    const user: ManagedUser = {
-      ...userForm,
-      id:
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `user-${Date.now()}`,
-    }
-    persistUsers([user, ...(users ?? [])])
-    setUserForm({ name: "", email: "", phone: "", role: "Driver" })
-    setUserError(null)
-    setUserDrawerOpen(false)
-    setUsersPage(1)
   }
 
   const usersTotal = (users ?? []).length
@@ -249,13 +233,12 @@ export default function SettingsPage() {
                   Users
                 </h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Stored locally until the Users API lands. {(users ?? []).length}{" "}
-                  {(users ?? []).length === 1 ? "user" : "users"}.
+                  Manage access to TransitOps accounts.
                 </p>
               </div>
               <Button
                 onClick={() => {
-                  setUserForm({ name: "", email: "", phone: "", role: "Driver" })
+                  setUserForm(initialUserForm)
                   setUserError(null)
                   setUserDrawerOpen(true)
                 }}
@@ -263,7 +246,8 @@ export default function SettingsPage() {
                 Add user
               </Button>
             </div>
-            {(users ?? []).length === 0 ? (
+            {listError && <p role="alert" className="text-sm text-destructive">{listError}</p>}
+            {users === null ? (!listError && <p role="status">Loading users…</p>) : users.length === 0 ? (
               <EmptyNote message="No users yet. Add the first user to get started." />
             ) : (
               <>
@@ -271,10 +255,9 @@ export default function SettingsPage() {
                   <Table aria-label="Users">
                     <TableHead>
                       <TableRow>
-                        <TableHeaderCell scope="col">Name</TableHeaderCell>
-                        <TableHeaderCell scope="col">Role</TableHeaderCell>
                         <TableHeaderCell scope="col">Email</TableHeaderCell>
-                        <TableHeaderCell scope="col">Phone</TableHeaderCell>
+                        <TableHeaderCell scope="col">Role</TableHeaderCell>
+                        <TableHeaderCell scope="col">Status</TableHeaderCell>
                         <TableHeaderCell scope="col">
                           <span className="sr-only">Row actions</span>
                           Actions
@@ -285,26 +268,22 @@ export default function SettingsPage() {
                       {usersPageRows.map((user) => (
                           <TableRow key={user.id}>
                             <TableCell className="font-medium text-foreground">
-                              {user.name}
+                              {user.email}
                             </TableCell>
                             <TableCell>{user.role}</TableCell>
-                            <TableCell>{user.email}</TableCell>
-                            <TableCell className="tabular-nums">
-                              {user.phone || "—"}
-                            </TableCell>
+                            <TableCell>{user.is_active ? "Active" : "Deactivated"}</TableCell>
                             <TableCell>
-                              {user.id.startsWith("seed-") ? (
+                              {user.id === me?.id ? (
                                 <span className="text-xs text-muted-foreground">—</span>
                               ) : (
                                 <Button
                                   variant="ghost"
                                   size="sm"
-                                  onClick={() =>
-                                    persistUsers((users ?? []).filter((u) => u.id !== user.id))
-                                  }
-                                  aria-label={`Remove ${user.name}`}
+                                  onClick={() => void toggleUser(user)}
+                                  disabled={pendingUser !== null}
+                                  aria-label={`${user.is_active ? "Deactivate" : "Activate"} ${user.email}`}
                                 >
-                                  Remove
+                                  {user.is_active ? "Deactivate" : "Activate"}
                                 </Button>
                               )}
                             </TableCell>
@@ -332,22 +311,12 @@ export default function SettingsPage() {
           <DrawerHeader>
             <DrawerTitle>Add user</DrawerTitle>
             <DrawerDescription>
-              Stored locally until the Users API lands.
+              Create an account and assign its role.
             </DrawerDescription>
           </DrawerHeader>
           <form onSubmit={saveUser}>
             <DrawerBody>
               <div className="grid grid-cols-1 gap-4">
-                <div>
-                  <label htmlFor="user-name" className="mb-1 block text-sm font-medium text-foreground">Name</label>
-                  <Input
-                    id="user-name"
-                    value={userForm.name}
-                    onChange={(event) => setUserForm({ ...userForm, name: event.target.value })}
-                    required
-                    autoComplete="off"
-                  />
-                </div>
                 <div>
                   <label htmlFor="user-email" className="mb-1 block text-sm font-medium text-foreground">Email</label>
                   <Input
@@ -360,15 +329,22 @@ export default function SettingsPage() {
                   />
                 </div>
                 <div>
-                  <label htmlFor="user-phone" className="mb-1 block text-sm font-medium text-foreground">Phone</label>
+                  <label htmlFor="user-password" className="mb-1 block text-sm font-medium text-foreground">Initial password</label>
                   <Input
-                    id="user-phone"
-                    type="tel"
-                    value={userForm.phone}
-                    onChange={(event) => setUserForm({ ...userForm, phone: event.target.value })}
-                    autoComplete="off"
+                    id="user-password"
+                    type="password"
+                    value={userForm.password}
+                    onChange={(event) => setUserForm({ ...userForm, password: event.target.value })}
+                    autoComplete="new-password"
+                    minLength={8}
+                    required
                   />
                 </div>
+                {userForm.role === "Driver" && <div>
+                  <label htmlFor="user-license" className="mb-1 block text-sm font-medium">Driver license number</label>
+                  <Input id="user-license" value={userForm.driverLicense} required
+                    onChange={(event) => setUserForm({ ...userForm, driverLicense: event.target.value })} />
+                </div>}
                 <div>
                   <label htmlFor="user-role" className="mb-1 block text-sm font-medium text-foreground">Role</label>
                   <Select
@@ -398,7 +374,7 @@ export default function SettingsPage() {
               <Button type="button" variant="ghost" onClick={() => setUserDrawerOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Save user</Button>
+              <Button type="submit" disabled={pendingUser !== null}>Save user</Button>
             </DrawerFooter>
           </form>
         </DrawerContent>

@@ -150,18 +150,10 @@ func main() {
 
 		res, err := app.FetchRoute(ctx, osrmBase, orig.lat, orig.lon, dest.lat, dest.lon)
 		if err != nil {
-			// Fallback to public OSRM router
-			res, err = app.FetchRoute(ctx, "https://router.project-osrm.org", orig.lat, orig.lon, dest.lat, dest.lon)
+			res = app.ApproximateRoute(orig.lat, orig.lon, dest.lat, dest.lon)
 		}
-		if err != nil {
-			// Fallback approximate straight-line
-			poly := app.EncodePolyline6([][2]float64{{orig.lat, orig.lon}, {dest.lat, dest.lon}})
-			res = app.RouteResult{
-				Polyline6: poly,
-				DistanceM: 800000,
-				DurationS: 36000,
-				Provider:  "approximate",
-			}
+		if osrmBase == "https://router.project-osrm.org" {
+			time.Sleep(time.Second)
 		}
 		_, err = tx.Exec(ctx,
 			`INSERT INTO route_geometries (origin_id, destination_id, polyline6, distance_m, duration_s, provider)
@@ -378,5 +370,4 @@ func main() {
 	fmt.Printf(" - Drivers: %d\n", len(driverLicenses))
 	fmt.Printf(" - Hubs: %d\n", len(hubs))
 	fmt.Printf(" - Continental Routes: %d\n", len(simRoutes))
-	fmt.Println(" - Password for all seeded users:", seedPassEnv)
 }

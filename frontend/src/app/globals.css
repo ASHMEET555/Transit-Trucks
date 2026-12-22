@@ -3,19 +3,19 @@
 
 @layer base {
   :root {
-    --background: oklch(0.985 0.005 160);
-    --foreground: oklch(0.12 0.02 160);
+    --background: #f7fafb;
+    --foreground: #172e3a;
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.2 0.02 160);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.2 0.02 160);
-    --primary: oklch(0.3 0.05 160);
+    --primary: #174b55;
     --primary-foreground: oklch(0.985 0.005 160);
     --secondary: oklch(0.94 0.015 160);
     --secondary-foreground: oklch(0.25 0.03 160);
     --muted: oklch(0.95 0.01 160);
-    --muted-foreground: oklch(0.5 0.02 160);
-    --accent: oklch(0.93 0.02 160);
+    --muted-foreground: #506572;
+    --accent: #dff2ed;
     --accent-foreground: oklch(0.2 0.02 160);
     --destructive: oklch(0.58 0.22 25);
     --destructive-foreground: oklch(0.99 0 0);
@@ -26,8 +26,8 @@
     --radius: 0.75rem;
 
     /* SiteDesign Tokens */
-    --canvas: oklch(0.96 0.01 160);
-    --signal: oklch(0.65 0.18 145);
+    --canvas: #edf3f5;
+    --signal: #6cc6b0;
     --signal-foreground: oklch(0.15 0.04 145);
     --sage: oklch(0.95 0.02 155);
     --sand: oklch(0.96 0.02 85);
@@ -42,13 +42,13 @@
   }
 
   .dark {
-    --background: oklch(0.16 0.02 160);
+    --background: #132732;
     --foreground: oklch(0.98 0.005 160);
-    --card: oklch(0.2 0.025 160);
+    --card: #193440;
     --card-foreground: oklch(0.98 0.005 160);
     --popover: oklch(0.2 0.025 160);
     --popover-foreground: oklch(0.98 0.005 160);
-    --primary: oklch(0.85 0.05 160);
+    --primary: #a8e4d5;
     --primary-foreground: oklch(0.18 0.03 160);
     --secondary: oklch(0.26 0.02 160);
     --secondary-foreground: oklch(0.98 0.005 160);
@@ -113,8 +113,8 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  --font-serif: var(--font-newsreader), Georgia, Cambria, "Times New Roman", Times, serif;
-  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-serif: Georgia, Cambria, "Times New Roman", Times, serif;
+  --font-sans: var(--font-geist), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 /* Hatch diagonal pattern */
@@ -130,7 +130,7 @@
 
 /* Telematics subtle dot grid for login */
 .telematics-grid-bg {
-  background-color: #ffffff;
+  background-color: var(--card);
   background-image: radial-gradient(oklch(0.2 0.02 160 / 0.12) 1px, transparent 1px);
   background-size: 18px 18px;
 }

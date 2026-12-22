@@ -6,6 +6,7 @@ backend/uv.lock
 *.test
 
 .env
+/deploy/demo.env
 *.db
 
 optimise/

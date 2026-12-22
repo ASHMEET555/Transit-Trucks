@@ -12,6 +12,14 @@ const (
 	CookieAuthScopes = "CookieAuth.Scopes"
 )
 
+// Defines values for LiveVehicleListItemsFreshness.
+const (
+	Fresh      LiveVehicleListItemsFreshness = "fresh"
+	NoPosition LiveVehicleListItemsFreshness = "no_position"
+	Old        LiveVehicleListItemsFreshness = "old"
+	Stale      LiveVehicleListItemsFreshness = "stale"
+)
+
 // Defines values for LiveVehicleListItemsRouteProvider.
 const (
 	Approximate LiveVehicleListItemsRouteProvider = "approximate"
@@ -20,10 +28,12 @@ const (
 
 // Defines values for LiveVehicleListItemsStatus.
 const (
-	Fresh      LiveVehicleListItemsStatus = "fresh"
-	NoPosition LiveVehicleListItemsStatus = "no_position"
-	Old        LiveVehicleListItemsStatus = "old"
-	Stale      LiveVehicleListItemsStatus = "stale"
+	AtStop    LiveVehicleListItemsStatus = "at_stop"
+	Breakdown LiveVehicleListItemsStatus = "breakdown"
+	Delayed   LiveVehicleListItemsStatus = "delayed"
+	NoSignal  LiveVehicleListItemsStatus = "no_signal"
+	OffRoute  LiveVehicleListItemsStatus = "off_route"
+	OnRoute   LiveVehicleListItemsStatus = "on_route"
 )
 
 // Defines values for PositionReportSource.
@@ -171,16 +181,29 @@ type JobResult struct {
 // LiveVehicleList defines model for LiveVehicleList.
 type LiveVehicleList struct {
 	Items *[]struct {
-		AgeSeconds  *int `json:"age_seconds"`
-		Destination *struct {
+		AgeSeconds  *int      `json:"age_seconds"`
+		Alerts      *[]string `json:"alerts,omitempty"`
+		CargoType   *string   `json:"cargo_type,omitempty"`
+		CargoWeight *float32  `json:"cargo_weight,omitempty"`
+
+		// DelayMinutes Minutes above the OSRM travel-time baseline measured from dispatch
+		DelayMinutes *int `json:"delay_minutes,omitempty"`
+		Destination  *struct {
 			Latitude  *float32 `json:"latitude"`
 			Longitude *float32 `json:"longitude"`
 			Name      *string  `json:"name,omitempty"`
 		} `json:"destination,omitempty"`
-		HeadingDeg *float32 `json:"heading_deg"`
-		Latitude   *float32 `json:"latitude"`
-		Longitude  *float32 `json:"longitude"`
-		Origin     *struct {
+		DriverLicense  *string                        `json:"driver_license,omitempty"`
+		DriverName     *string                        `json:"driver_name,omitempty"`
+		DrivingMinutes *int                           `json:"driving_minutes,omitempty"`
+		Eta            *time.Time                     `json:"eta"`
+		Freshness      *LiveVehicleListItemsFreshness `json:"freshness,omitempty"`
+		FuelPct        *float32                       `json:"fuel_pct,omitempty"`
+		HeadingDeg     *float32                       `json:"heading_deg"`
+		Latitude       *float32                       `json:"latitude"`
+		Longitude      *float32                       `json:"longitude"`
+		MilesRemaining *float32                       `json:"miles_remaining"`
+		Origin         *struct {
 			Latitude  *float32 `json:"latitude"`
 			Longitude *float32 `json:"longitude"`
 			Name      *string  `json:"name,omitempty"`
@@ -189,6 +212,7 @@ type LiveVehicleList struct {
 		ProgressPct  *float32   `json:"progress_pct"`
 		Reason       *string    `json:"reason"`
 		RecordedAt   *time.Time `json:"recorded_at"`
+		ReeferTempC  *float32   `json:"reefer_temp_c,omitempty"`
 		RouteLengthM *float32   `json:"route_length_m"`
 
 		// RoutePolyline Precision-6 polyline of the cached backend route
@@ -201,6 +225,9 @@ type LiveVehicleList struct {
 		VehicleReg    *string                            `json:"vehicle_reg,omitempty"`
 	} `json:"items,omitempty"`
 }
+
+// LiveVehicleListItemsFreshness defines model for LiveVehicleList.Items.Freshness.
+type LiveVehicleListItemsFreshness string
 
 // LiveVehicleListItemsRouteProvider defines model for LiveVehicleList.Items.RouteProvider.
 type LiveVehicleListItemsRouteProvider string

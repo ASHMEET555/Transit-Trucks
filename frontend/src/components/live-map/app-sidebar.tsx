@@ -1,7 +1,8 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Building2, CircleUser, FileSpreadsheet, House, LogOut, MapPinned, Settings, Truck, Users, Wrench } from "lucide-react"
+import { Building2, CircleUser, FileSpreadsheet, House, LogOut, MapPinned, Settings, ShieldCheck, Truck, Users, Wrench } from "lucide-react"
 import { cn } from "@/lib/utils"
+import { useProfile } from "@/lib/ProfileContext"
 
 interface SidebarItem {
   label: string
@@ -18,6 +19,8 @@ const ALL_ITEMS: SidebarItem[] = [
   { label: "Maintenance", icon: Wrench, href: "/maintenance" },
   { label: "Expenses", icon: FileSpreadsheet, href: "/fuel-and-expenses" },
   { label: "Analytics", icon: CircleUser, href: "/analytics" },
+  { label: "Reports", icon: FileSpreadsheet, href: "/reports" },
+  { label: "Audit log", icon: ShieldCheck, href: "/audit" },
   { label: "Settings", icon: Settings, href: "/settings" },
 ]
 
@@ -26,13 +29,13 @@ export function getSidebarItemsForRole(role: string): SidebarItem[] {
     case "Admin":
       return ALL_ITEMS
     case "Fleet Manager":
-      return ALL_ITEMS.filter((i) => i.href !== "/analytics")
+      return ALL_ITEMS.filter((i) => i.href !== "/audit")
     case "Driver":
       return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/trips"].includes(i.href))
     case "Safety Officer":
       return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/fleet", "/drivers", "/maintenance"].includes(i.href))
     case "Financial Analyst":
-      return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/trips", "/fuel-and-expenses", "/analytics"].includes(i.href))
+      return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/trips", "/fuel-and-expenses", "/analytics", "/reports"].includes(i.href))
     default:
       return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map"].includes(i.href))
   }
@@ -40,6 +43,7 @@ export function getSidebarItemsForRole(role: string): SidebarItem[] {
 
 export function AppSidebar({ role = "Fleet Manager" }: { role?: string }) {
   const pathname = usePathname()
+  const { logout } = useProfile()
   const items = getSidebarItemsForRole(role)
 
   return (
@@ -58,6 +62,7 @@ export function AppSidebar({ role = "Fleet Manager" }: { role?: string }) {
               key={label}
               href={href}
               aria-label={label}
+              title={label}
               aria-current={active ? "page" : undefined}
               className={cn(
                 "relative grid size-11 place-items-center rounded-2xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
@@ -72,12 +77,9 @@ export function AppSidebar({ role = "Fleet Manager" }: { role?: string }) {
       </nav>
 
       <div className="flex flex-col items-center gap-3">
-        <Link href="/settings" aria-label="Settings" className="grid size-11 place-items-center rounded-2xl text-muted-foreground hover:bg-muted hover:text-foreground">
-          <Settings className="size-5" aria-hidden="true" />
-        </Link>
-        <Link href="/login" aria-label="Sign out" className="grid size-11 place-items-center rounded-2xl text-signal hover:bg-muted">
+        <button type="button" onClick={logout} aria-label="Sign out" title="Sign out" className="grid size-11 place-items-center rounded-2xl text-muted-foreground hover:bg-muted">
           <LogOut className="size-5" aria-hidden="true" />
-        </Link>
+        </button>
       </div>
     </aside>
   )

@@ -18,7 +18,7 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"] },
     },
   ],
-  webServer: [
+  webServer: process.env.FRONTEND_URL && process.env.E2E_API_URL ? undefined : [
     {
       command: "cd ..\\backend-go && go run ./cmd/server",
       url: "http://localhost:8000/healthz",

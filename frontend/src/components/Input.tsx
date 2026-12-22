@@ -22,10 +22,10 @@ const inputStyles = tv({
     "disabled:border-border disabled:bg-muted disabled:text-muted-foreground",
     // file
     [
-      "file:-my-2 file:-ml-2.5 file:cursor-pointer file:rounded-l-[5px] file:rounded-r-none file:border-0 file:px-3 file:py-2 file:outline-none focus:outline-none disabled:pointer-events-none file:disabled:pointer-events-none",
+      "file:-my-2 file:-ml-2.5 file:cursor-pointer file:rounded-l-[5px] file:rounded-r-none file:border-0 file:px-3 file:py-2 file:outline-none focus:outline-none disabled:pointer-events-none",
       "file:border-solid file:border-border file:bg-muted file:text-muted-foreground file:hover:bg-muted/70",
       "file:[border-inline-end-width:1px] file:[margin-inline-end:0.75rem]",
-      "file:disabled:bg-muted file:disabled:text-muted-foreground",
+      "disabled:file:bg-muted disabled:file:text-muted-foreground",
     ],
     // focus
     focusInput,

@@ -113,7 +113,7 @@ func TestCompulsory_TwoInstanceFanOutAndRollback(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	dsn := "postgresql://transitops:transitops@localhost:5432/transitops?sslmode=disable"
+	dsn := db.Config().ConnConfig.ConnString()
 
 	// Start two API instances sharing the same DB
 	cfg1 := Config{
@@ -218,7 +218,7 @@ func TestCompulsory_RoleEventFilteringOverWebSocket(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	dsn := "postgresql://transitops:transitops@localhost:5432/transitops?sslmode=disable"
+	dsn := db.Config().ConnConfig.ConnString()
 	cfg := Config{
 		Secret:         "a-very-long-and-secure-session-secret-key-32-bytes",
 		AllowedOrigins: []string{"http://localhost:3000"},

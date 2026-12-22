@@ -73,7 +73,9 @@ export default function LoginPage() {
       // Session display metadata only (not an access boundary)
       memorySet("transitops.workspace", workspace)
       memorySet("transitops.company", company)
-      if (me.role === "Driver") {
+      if (new URLSearchParams(window.location.search).get("next") === "live-map") {
+        router.push("/live-map")
+      } else if (me.role === "Driver") {
         router.push("/trips")
       } else {
         router.push("/dashboard")

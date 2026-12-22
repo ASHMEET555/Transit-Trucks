@@ -30,10 +30,10 @@ docker run -v "$PWD:/data" osrm/osrm-backend \
   osrm-customize /data/us-midwest-latest.osrm
 ```
 
-Run the demo server (see `docker-compose.yml`, `osrm` service):
+Run the demo server with your prepared OSRM dataset:
 
 ```bash
-docker compose up osrm
+docker run --rm -p 127.0.0.1:5000:5000 -v "$PWD:/data" osrm/osrm-backend osrm-routed --algorithm mld /data/us-midwest-latest.osrm
 # serves http://localhost:5000, DataVersion check:
 curl -s localhost:5000/route/v1/driving/-87.6298,41.8781\;-104.9903,39.7392?overview=false
 ```

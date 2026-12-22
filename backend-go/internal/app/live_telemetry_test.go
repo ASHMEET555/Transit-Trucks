@@ -356,7 +356,7 @@ func TestLiveVehicles_ScopeFreshnessETag(t *testing.T) {
 	mkTrip := func(src, dst, reg, lic string) int64 {
 		var id int64
 		if err := pool.QueryRow(ctx, `INSERT INTO trips (source_name, destination_name, vehicle_reg, driver_license, cargo_weight, planned_distance, revenue, status, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, 100, 100, 100, 'Dispatched', now(), now()) RETURNING id`,
+			VALUES ($1, $2, $3, $4, 100, 100, 100, 'Dispatched', now() - interval '1 minute', now() - interval '1 minute') RETURNING id`,
 			src, dst, reg, lic).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
@@ -381,10 +381,14 @@ func TestLiveVehicles_ScopeFreshnessETag(t *testing.T) {
 		pool.Exec(ctx, `DELETE FROM drivers WHERE license_number IN ($1, $2)`, lic1, lic2)
 	}()
 
-	// reg1: fresh position; reg2: none.
+	// reg1 has a fresh position; reg2 only has a report from a previous trip.
 	now := time.Now().UTC().Truncate(time.Second)
 	if _, err := pool.Exec(ctx, `INSERT INTO vehicle_positions (vehicle_reg, latitude, longitude, heading_deg, speed_kmh, recorded_at, source)
 		VALUES ($1, 41.8781, -87.6298, 270, 60, $2, 'simulator')`, reg1, now.Add(-30*time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.Exec(ctx, `INSERT INTO vehicle_positions (vehicle_reg, latitude, longitude, heading_deg, speed_kmh, recorded_at, source)
+		VALUES ($1, 41.8781, -87.6298, 270, 60, $2, 'simulator')`, reg2, now.Add(-90*time.Second)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -429,8 +433,8 @@ func TestLiveVehicles_ScopeFreshnessETag(t *testing.T) {
 		t.Fatalf("expected live item for %s, got %d items", reg2, len(resp.Items))
 	}
 	fresh := byReg[reg1]
-	if fresh.Status != "fresh" {
-		t.Fatalf("expected fresh status, got %s", fresh.Status)
+	if fresh.Freshness != "fresh" || fresh.Status == "no_signal" {
+		t.Fatalf("expected fresh telemetry, got %s / %s", fresh.Freshness, fresh.Status)
 	}
 	if fresh.AgeSeconds == nil || *fresh.AgeSeconds > 60 {
 		t.Fatalf("expected age_seconds < 60, got %+v", fresh.AgeSeconds)
@@ -443,8 +447,8 @@ func TestLiveVehicles_ScopeFreshnessETag(t *testing.T) {
 		t.Fatalf("live item missing hub coordinates: %+v", fresh)
 	}
 	nopos := byReg[reg2]
-	if nopos.Status != "no_position" {
-		t.Fatalf("expected no_position status, got %s", nopos.Status)
+	if nopos.Freshness != "no_position" || nopos.Status != "no_signal" || nopos.Latitude != nil {
+		t.Fatalf("expected no position from this dispatch, got %+v", nopos)
 	}
 	if nopos.ProgressM != nil || nopos.ProgressPct != nil {
 		t.Fatalf("expected null progress for no_position, got %+v", nopos)

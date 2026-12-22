@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -119,36 +118,36 @@ func (a *App) handlePostPosition(w http.ResponseWriter, r *http.Request) {
 
 // liveVehicle is one row of the live fleet board.
 type liveVehicle struct {
-	VehicleReg     string    `json:"vehicle_reg"`
-	TripID         int64     `json:"trip_id"`
-	Origin         namedRef  `json:"origin"`
-	Destination    namedRef  `json:"destination"`
-	Latitude       *float64  `json:"latitude"`
-	Longitude      *float64  `json:"longitude"`
-	HeadingDeg     *float64  `json:"heading_deg"`
-	SpeedKmh       *float64  `json:"speed_kmh"`
-	RecordedAt     *string   `json:"recorded_at"`
-	AgeSeconds     *int64    `json:"age_seconds"`
-	Source         *string   `json:"source"`
-	ProgressM      *float64  `json:"progress_m"`
-	RouteLengthM   *float64  `json:"route_length_m"`
-	ProgressPct    *float64  `json:"progress_pct"`
-	RoutePolyline  *string   `json:"route_polyline"`
-	RouteProvider  *string   `json:"route_provider"`
-	Status         string    `json:"status"` // on_route, at_stop, delayed, off_route, breakdown, no_signal
-	Freshness      string    `json:"freshness"` // fresh, stale, old, no_position
-	Alerts         []string  `json:"alerts"`
-	Reason         *string   `json:"reason,omitempty"`
-	DriverName     *string   `json:"driver_name,omitempty"`
-	DriverLicense  *string   `json:"driver_license,omitempty"`
-	CargoWeight    float64   `json:"cargo_weight"`
-	CargoType      string    `json:"cargo_type"`
-	ETA            string    `json:"eta"`
-	MilesRemaining float64   `json:"miles_remaining"`
-	DelayMinutes   int       `json:"delay_minutes"`
-	FuelPct        *float64  `json:"fuel_pct,omitempty"`
-	ReeferTempC    *float64  `json:"reefer_temp_c,omitempty"`
-	DrivingMinutes *int      `json:"driving_minutes,omitempty"`
+	VehicleReg     string   `json:"vehicle_reg"`
+	TripID         int64    `json:"trip_id"`
+	Origin         namedRef `json:"origin"`
+	Destination    namedRef `json:"destination"`
+	Latitude       *float64 `json:"latitude"`
+	Longitude      *float64 `json:"longitude"`
+	HeadingDeg     *float64 `json:"heading_deg"`
+	SpeedKmh       *float64 `json:"speed_kmh"`
+	RecordedAt     *string  `json:"recorded_at"`
+	AgeSeconds     *int64   `json:"age_seconds"`
+	Source         *string  `json:"source"`
+	ProgressM      *float64 `json:"progress_m"`
+	RouteLengthM   *float64 `json:"route_length_m"`
+	ProgressPct    *float64 `json:"progress_pct"`
+	RoutePolyline  *string  `json:"route_polyline"`
+	RouteProvider  *string  `json:"route_provider"`
+	Status         string   `json:"status"`    // on_route, at_stop, delayed, off_route, breakdown, no_signal
+	Freshness      string   `json:"freshness"` // fresh, stale, old, no_position
+	Alerts         []string `json:"alerts"`
+	Reason         *string  `json:"reason,omitempty"`
+	DriverName     *string  `json:"driver_name,omitempty"`
+	DriverLicense  *string  `json:"driver_license,omitempty"`
+	CargoWeight    float64  `json:"cargo_weight"`
+	CargoType      string   `json:"cargo_type"`
+	ETA            *string  `json:"eta"`
+	MilesRemaining *float64 `json:"miles_remaining"`
+	DelayMinutes   int      `json:"delay_minutes"`
+	FuelPct        *float64 `json:"fuel_pct,omitempty"`
+	ReeferTempC    *float64 `json:"reefer_temp_c,omitempty"`
+	DrivingMinutes *int     `json:"driving_minutes,omitempty"`
 }
 
 type namedRef struct {
@@ -174,18 +173,19 @@ func (a *App) handleLiveVehicles(w http.ResponseWriter, r *http.Request) {
 			p.fuel_pct, p.odometer_km, p.reefer_temp_c, p.driving_minutes,
 			COALESCE(t.cargo_weight, 0), COALESCE(t.planned_distance, 0),
 			COALESCE(v.type, 'Semi'), COALESCE(v.status, 'On Trip'),
-			dr.name, dr.license_number
+			dr.name, dr.license_number, g.polyline6, g.provider, g.duration_s, t.updated_at
 		FROM trips t
 		LEFT JOIN destinations d1 ON d1.name = t.source_name
 		LEFT JOIN destinations d2 ON d2.name = t.destination_name
 		LEFT JOIN vehicles v ON v.registration_number = t.vehicle_reg
 		LEFT JOIN drivers dr ON dr.license_number = t.driver_license
+		LEFT JOIN route_geometries g ON g.origin_id = t.source_name AND g.destination_id = t.destination_name
 		LEFT JOIN LATERAL (
 			SELECT latitude, longitude, heading_deg, speed_kmh, recorded_at, source,
 				fuel_pct, odometer_km, reefer_temp_c, driving_minutes
 			FROM vehicle_positions
-			WHERE vehicle_reg = t.vehicle_reg
-			ORDER BY recorded_at DESC
+			WHERE vehicle_reg = t.vehicle_reg AND recorded_at >= t.updated_at
+			ORDER BY recorded_at DESC, id DESC
 			LIMIT 1
 		) p ON true
 		WHERE t.status = 'Dispatched'`
@@ -226,14 +226,19 @@ func (a *App) handleLiveVehicles(w http.ResponseWriter, r *http.Request) {
 			plannedDistance     float64
 			vType, vStatus      string
 			drName, drLic       *string
+			polyline, provider  *string
+			routeDuration       *float64
+			dispatchedAt        time.Time
 		)
 		if err := rows.Scan(&tripID, &src, &dst, &reg, &srcLat, &srcLon, &dstLat, &dstLon,
 			&lat, &lon, &head, &spd, &recAt, &source,
 			&fuelPct, &odometerKm, &reeferTempC, &drivingMinutes,
 			&cargoWeight, &plannedDistance,
 			&vType, &vStatus,
-			&drName, &drLic); err != nil {
-			continue
+			&drName, &drLic, &polyline, &provider, &routeDuration, &dispatchedAt); err != nil {
+			a.log.Error("could not read live fleet row", "error", err)
+			httpx.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to read live fleet", nil)
+			return
 		}
 		lv := liveVehicle{
 			VehicleReg:     reg,
@@ -248,6 +253,8 @@ func (a *App) handleLiveVehicles(w http.ResponseWriter, r *http.Request) {
 			FuelPct:        fuelPct,
 			ReeferTempC:    reeferTempC,
 			DrivingMinutes: drivingMinutes,
+			RoutePolyline:  polyline,
+			RouteProvider:  provider,
 		}
 
 		if user.Role != rbac.RoleSafetyOfficer && user.Role != rbac.RoleFinancialAnalyst {
@@ -277,44 +284,33 @@ func (a *App) handleLiveVehicles(w http.ResponseWriter, r *http.Request) {
 				lv.Freshness = "old"
 			}
 			lv.ProgressM, lv.RouteLengthM, lv.ProgressPct, lv.Reason = nil, nil, nil, nil
-			rp := a.progressFor(ctx, src, dst, *lat, *lon)
+			rp := progressFor(polyline, provider, *lat, *lon)
 			lv.ProgressM, lv.RouteLengthM, lv.ProgressPct = rp.progress, rp.length, rp.pct
 			lv.RoutePolyline, lv.RouteProvider, lv.Reason = rp.polyline, rp.provider, rp.reason
 
-			var remainingM float64
 			if rp.length != nil && rp.progress != nil {
-				if *rp.length > *rp.progress {
-					remainingM = *rp.length - *rp.progress
-				}
-			} else if plannedDistance > 0 {
-				remainingM = plannedDistance * 1000
-			}
-			lv.MilesRemaining = remainingM / 1609.34
-
-			speed := 85.0
-			if spd != nil && *spd > 15 {
-				speed = *spd
-			}
-			remHours := (remainingM / 1000.0) / speed
-			etaTime := now.Add(time.Duration(remHours*3600) * time.Second)
-			lv.ETA = etaTime.Format("15:04")
-
-			plannedHours := plannedDistance / 85.0
-			if plannedHours <= 0 && rp.length != nil {
-				plannedHours = (*rp.length / 1000.0) / 85.0
-			}
-			if plannedHours > 0 && remHours > plannedHours*0.7 {
-				diffMin := int((remHours - plannedHours*0.5) * 60)
-				if diffMin > 0 {
-					lv.DelayMinutes = diffMin
+				remainingM := max(0, *rp.length-*rp.progress)
+				miles := remainingM / 1609.344
+				lv.MilesRemaining = &miles
+				if lv.Freshness == "fresh" {
+					speed := 85.0
+					if spd != nil && *spd > 15 {
+						speed = *spd
+					}
+					eta := recAt.Add(time.Duration(remainingM/1000/speed*3600) * time.Second)
+					lv.ETA = strptr(eta.UTC().Format(time.RFC3339))
+					if provider != nil && *provider == "osrm" && routeDuration != nil && *routeDuration > 0 {
+						baseline := dispatchedAt.Add(time.Duration(*routeDuration) * time.Second)
+						lv.DelayMinutes = max(0, int(eta.Sub(baseline).Minutes()))
+					}
 				}
 			}
 
-			if age > 1800 {
+			if lv.Freshness == "old" {
 				lv.Status = "no_signal"
 			} else if vStatus == "In Shop" || (spd != nil && *spd == 0 && fuelPct != nil && *fuelPct <= 0) {
 				lv.Status = "breakdown"
-			} else if rp.distToRoute != nil && *rp.distToRoute > 500 {
+			} else if provider != nil && *provider == "osrm" && rp.distToRoute != nil && *rp.distToRoute > 500 {
 				lv.Status = "off_route"
 			} else if spd != nil && *spd < 3.0 && (lv.ProgressPct == nil || *lv.ProgressPct < 2 || *lv.ProgressPct > 98) {
 				lv.Status = "at_stop"
@@ -345,15 +341,21 @@ func (a *App) handleLiveVehicles(w http.ResponseWriter, r *http.Request) {
 		}
 		items = append(items, lv)
 	}
+	if err := rows.Err(); err != nil {
+		a.log.Error("could not finish reading live fleet", "error", err)
+		httpx.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to read live fleet", nil)
+		return
+	}
 
 	body, _ := json.Marshal(map[string]any{"items": items})
 	sum := sha256.Sum256(body)
 	etag := `"` + hex.EncodeToString(sum[:]) + `"`
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("ETag", etag)
 	if r.Header.Get("If-None-Match") == etag {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
-	w.Header().Set("ETag", etag)
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(body)
@@ -374,11 +376,8 @@ type routeProgress struct {
 // progressFor projects a position onto the cached route polyline. On any
 // geometry/projection failure it returns nil progress with a reason and never
 // an error, so the live endpoint cannot fail because of routing data.
-func (a *App) progressFor(ctx context.Context, origin, destination string, lat, lon float64) routeProgress {
-	var poly, provider *string
-	if err := a.db.QueryRow(ctx,
-		`SELECT polyline6, provider FROM route_geometries WHERE origin_id = $1 AND destination_id = $2`,
-		origin, destination).Scan(&poly, &provider); err != nil || poly == nil || *poly == "" {
+func progressFor(poly, provider *string, lat, lon float64) routeProgress {
+	if poly == nil || *poly == "" {
 		return routeProgress{reason: strptr("no_route_geometry")}
 	}
 	pts, err := DecodePolyline6(*poly)

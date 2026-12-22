@@ -19,6 +19,7 @@ export function MapControls({ showRoutes, onShowRoutesChange, onZoomIn, onZoomOu
         <button
           type="button"
           role="switch"
+          aria-label="Show routes"
           aria-checked={showRoutes}
           onClick={() => onShowRoutesChange(!showRoutes)}
           className={cn('relative h-6 w-11 rounded-full transition-colors', showRoutes ? 'bg-signal' : 'bg-border')}

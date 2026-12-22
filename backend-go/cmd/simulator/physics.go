@@ -19,7 +19,7 @@ type VehicleState struct {
 	FuelPct        float64
 	OdometerKm     float64
 	ReeferTempC    *float64
-	DrivingMinutes int
+	DrivingSeconds float64
 	IsReefer       bool
 }
 
@@ -111,8 +111,8 @@ func SpeedLimitAt(r *SimRoute, distM float64) float64 {
 }
 
 const (
-	maxAccelMps2 = 1.5 // acceleration cap
-	maxBrakeMps2 = 2.5 // braking cap
+	maxAccelMps2 = 1.5     // acceleration cap
+	maxBrakeMps2 = 2.5     // braking cap
 	dwellSimS    = 35 * 60 // 35 min dwell at stops (between 30-45 min)
 )
 
@@ -131,7 +131,10 @@ func TickVehicle(v *VehicleState, r *SimRoute, dtSim float64) {
 	} else {
 		v.SpeedMps = math.Max(limit, v.SpeedMps-maxBrakeMps2*dtSim)
 	}
-	stepM := v.SpeedMps * dtSim
+	stepM := min(v.SpeedMps*dtSim, max(0, r.TotalM-v.DistM))
+	if v.SpeedMps > 1.0 {
+		v.DrivingSeconds += stepM / v.SpeedMps
+	}
 	v.DistM += stepM
 	if v.DistM >= r.TotalM {
 		v.DistM = r.TotalM
@@ -147,10 +150,6 @@ func TickVehicle(v *VehicleState, r *SimRoute, dtSim float64) {
 	if kmDelta > 0 && v.FuelPct > 5.0 {
 		litersUsed := kmDelta / 1.3
 		v.FuelPct = math.Max(5.0, v.FuelPct-(litersUsed/4.5))
-	}
-
-	if v.SpeedMps > 1.0 {
-		v.DrivingMinutes += int(dtSim / 60.0)
 	}
 
 	if v.IsReefer && v.ReeferTempC != nil {
@@ -201,21 +200,23 @@ func SeedOffset(seed int64, vehicleReg string) float64 {
 
 // SimConfig is parsed from the environment; everything is optional.
 type SimConfig struct {
-	BackendURL string
-	DSN        string
-	AdminEmail string
-	AdminPass  string
-	TimeScale  float64
-	Seed       int64
+	BackendURL     string
+	DSN            string
+	AdminEmail     string
+	AdminPass      string
+	TimeScale      float64
+	Seed           int64
+	LowFuelVehicle string
 }
 
 // LoadSimConfig reads simulator env with safe defaults.
 func LoadSimConfig() SimConfig {
 	c := SimConfig{
-		BackendURL: strings.TrimSpace(os.Getenv("BACKEND_URL")),
-		AdminEmail: strings.TrimSpace(os.Getenv("SIM_ADMIN_EMAIL")),
-		AdminPass:  os.Getenv("SIM_ADMIN_PASSWORD"),
-		TimeScale:  20,
+		BackendURL:     strings.TrimSpace(os.Getenv("BACKEND_URL")),
+		AdminEmail:     strings.TrimSpace(os.Getenv("SIM_ADMIN_EMAIL")),
+		AdminPass:      os.Getenv("SIM_ADMIN_PASSWORD"),
+		LowFuelVehicle: strings.TrimSpace(os.Getenv("SIM_LOW_FUEL_VEHICLE")),
+		TimeScale:      20,
 	}
 	if c.BackendURL == "" {
 		c.BackendURL = "http://localhost:8000"

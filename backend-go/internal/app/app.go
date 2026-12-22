@@ -1702,6 +1702,11 @@ func (a *App) deleteDestination(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) trips(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	user := middleware.GetUser(r)
+	var driverLicense *string
+	if user != nil && user.Role == rbac.RoleDriver {
+		driverLicense = &user.DriverLicense
+	}
 	rowsTrips, err := a.db.Query(ctx, `SELECT t.id, t.source_name, t.destination_name, t.vehicle_reg, t.driver_license, t.cargo_weight, t.planned_distance, t.revenue, t.status, t.start_odometer, t.final_odometer, t.created_at, t.updated_at, t.completed_at, e.liters, e.cost
 		FROM trips t
 		LEFT JOIN (
@@ -1709,14 +1714,15 @@ func (a *App) trips(w http.ResponseWriter, r *http.Request) {
 				ROW_NUMBER() OVER (PARTITION BY trip_id ORDER BY id DESC) as rn
 			FROM expenses WHERE type = 'Fuel'
 		) e ON e.trip_id = t.id AND e.rn = 1
-		ORDER BY t.id ASC`)
+		WHERE ($1::text IS NULL OR t.driver_license = $1)
+		ORDER BY t.id ASC`, driverLicense)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to fetch trips", nil)
 		return
 	}
 	defer rowsTrips.Close()
 
-	var items []trip
+	items := []trip{}
 	for rowsTrips.Next() {
 		var t trip
 		var startOdo, finalOdo, fuelLiters, fuelCost *float64
