@@ -22,6 +22,18 @@ paths:
                     type: string
                     example: ok
 
+  /api/v1/public/ops-preview:
+    get:
+      summary: Public operations preview for the landing page
+      description: Aggregate live fleet figures for unauthenticated landing cards. Does not expose customer rates or driver licenses.
+      responses:
+        '200':
+          description: Live landing preview
+          content:
+            application/json:
+              schema:
+                type: object
+
   /readyz:
     get:
       summary: Readiness probe

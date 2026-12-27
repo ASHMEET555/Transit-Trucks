@@ -323,6 +323,14 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Error clearing settlement_runs: %v\n", err)
 		os.Exit(1)
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM detention_charges`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing detention_charges: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM trip_stop_events`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing trip_stop_events: %v\n", err)
+		os.Exit(1)
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM trip_commercials`); err != nil {
 		fmt.Fprintf(os.Stderr, "Error clearing trip_commercials: %v\n", err)
 		os.Exit(1)

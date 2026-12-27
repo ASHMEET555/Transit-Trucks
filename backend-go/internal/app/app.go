@@ -228,7 +228,7 @@ func (a *App) registerRoute(method, path string, roles []string, isPublic bool, 
 		panic(fmt.Sprintf("route %s %s must specify allowed roles", method, path))
 	}
 	if isPublic {
-		allowed := (method == "GET" && (path == "/healthz" || path == "/readyz")) || (method == "POST" && path == "/api/v1/auth/login")
+		allowed := (method == "GET" && (path == "/healthz" || path == "/readyz" || path == "/api/v1/public/ops-preview")) || (method == "POST" && path == "/api/v1/auth/login")
 		if !allowed {
 			panic(fmt.Sprintf("route %s %s cannot be public", method, path))
 		}
@@ -263,6 +263,7 @@ func (a *App) routes() {
 	// System / Health probes (Public)
 	a.registerRoute("GET", "/healthz", nil, true, a.healthz)
 	a.registerRoute("GET", "/readyz", nil, true, a.readyz)
+	a.registerRoute("GET", "/api/v1/public/ops-preview", nil, true, a.handlePublicOpsPreview)
 	if a.cfg.IsLocal() {
 		a.registerRoute("GET", "/api/v1/test/slow", rbac.AnyAuthenticated, false, a.handleTestSlow)
 		a.registerRoute("GET", "/api/v1/test/db-timeout", rbac.AnyAuthenticated, false, a.handleTestDBTimeout)
@@ -332,6 +333,9 @@ func (a *App) routes() {
 	a.registerRoute("POST", "/api/v1/invoices/{id}/record-payment", invWriteRoles, false, a.handleRecordInvoicePayment)
 	a.registerRoute("POST", "/api/v1/invoices/{id}/void", invWriteRoles, false, a.handleVoidInvoice)
 	a.registerRoute("POST", "/api/v1/trips/{id}/invoice", invWriteRoles, false, a.handleCreateTripInvoice)
+	a.registerRoute("POST", "/api/v1/invoices/{id}/detention", invWriteRoles, false, a.handleApproveDetention)
+	a.registerRoute("GET", "/api/v1/trips/{id}/stops", rbac.AnyAuthenticated, false, a.handleListTripStops)
+	a.registerRoute("POST", "/api/v1/trips/{id}/stops", []string{rbac.RoleDriver, rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handleTripStopEvent)
 
 	payRoles := settlementFinanceRoles()
 	a.registerRoute("GET", "/api/v1/pay-rules", payRoles, false, a.handleListPayRules)
