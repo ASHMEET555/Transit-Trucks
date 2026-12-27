@@ -721,6 +721,69 @@ paths:
         '304':
           description: Not modified (ETag match)
 
+  /api/v1/live/vehicles/{vehicle_reg}/exception-brief:
+    get:
+      summary: Read-only exception assistant brief for one dispatched vehicle
+      description: Returns structured evidence from the assigned trip, route, rule, and actual position timestamp. Missing or stale GPS is flagged. Rule notes remain the fallback. This endpoint does not send messages, reroute, or reassign.
+      security:
+        - CookieAuth: []
+      parameters:
+        - name: vehicle_reg
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Structured exception brief
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionBrief'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/live/vehicles/{vehicle_reg}/exception-actions:
+    post:
+      summary: Record operator approval for a gated exception action
+      description: Admin and Fleet Manager only. Requires approved=true. The prototype never sends a message, reroute, or reassignment.
+      security:
+        - CookieAuth: []
+      parameters:
+        - name: vehicle_reg
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, approved]
+              properties:
+                action:
+                  type: string
+                  enum: [send_message, reroute, reassign]
+                approved:
+                  type: boolean
+      responses:
+        '200':
+          description: Approval recorded; action not executed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionActionResult'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
   /api/v1/trips/{id}/complete:
     put:
       summary: Complete trip
@@ -1236,6 +1299,260 @@ paths:
         '403':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/clients:
+    get:
+      summary: List client directory records
+      description: Admin and Fleet Manager only. Ledger arrays are directory metadata and do not post accounting balances.
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          schema:
+            type: string
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [Customer, Consignee, Consignor, Consignor & Consignee]
+        - name: include_inactive
+          in: query
+          schema:
+            type: boolean
+        - name: cursor
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Paginated clients
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientList'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+    post:
+      summary: Create a client directory record
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientWrite'
+      responses:
+        '201':
+          description: Client created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/clients/{id}:
+    get:
+      summary: Get a client directory record
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Client record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+    patch:
+      summary: Update a client directory record
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientWrite'
+      responses:
+        '200':
+          description: Client updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '409':
+          $ref: '#/components/responses/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+    put:
+      summary: Replace a client directory record
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientWrite'
+      responses:
+        '200':
+          description: Client updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/clients/{id}/deactivate:
+    post:
+      summary: Deactivate a client and its contacts
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Client deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/clients/{id}/activate:
+    post:
+      summary: Reactivate a client and its contacts
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Client activated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Client'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/clients/{id}/contacts:
+    get:
+      summary: List contacts for a client
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Client contacts
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/ClientContact'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+    post:
+      summary: Add a contact to a client
+      security:
+        - CookieAuth: []
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClientContactWrite'
+      responses:
+        '201':
+          description: Contact created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClientContact'
+        '403':
+          $ref: '#/components/responses/ErrorResponse'
+        '404':
+          $ref: '#/components/responses/ErrorResponse'
+        '422':
+          $ref: '#/components/responses/ErrorResponse'
+
   /api/v1/notifications/{id}/read:
     post:
       summary: Mark notification as read
@@ -1259,6 +1576,317 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '404':
           $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/documents:
+    get:
+      summary: List intake and trip documents
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Document list
+    post:
+      summary: Upload a rate confirmation, BOL, or POD
+      security:
+        - CookieAuth: []
+      responses:
+        '201':
+          description: Document stored and extraction queued
+
+  /api/v1/documents/{id}:
+    get:
+      summary: Get document metadata and extracted fields
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Document record
+
+  /api/v1/documents/{id}/download:
+    get:
+      summary: Download the original document bytes
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Original file
+
+  /api/v1/documents/{id}/retry:
+    post:
+      summary: Retry document extraction
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Extraction requeued
+
+  /api/v1/documents/{id}/review:
+    post:
+      summary: Review extracted document fields
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reviewed document
+
+  /api/v1/documents/{id}/create-trip:
+    post:
+      summary: Create one draft trip from a reviewed rate confirmation
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Draft trip created
+        '200':
+          description: Existing trip returned for a repeated confirmation
+
+  /api/v1/invoices:
+    get:
+      summary: List invoices
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Invoice queue
+
+  /api/v1/trips/{id}/invoice:
+    post:
+      summary: Create an invoice draft for a completed trip
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '201':
+          description: Draft invoice
+
+  /api/v1/invoices/{id}:
+    get:
+      summary: Get an invoice
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice record
+    patch:
+      summary: Edit a draft invoice
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Updated draft
+
+  /api/v1/invoices/{id}/issue:
+    post:
+      summary: Issue an invoice and persist the PDF packet
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Issued invoice
+
+  /api/v1/invoices/{id}/pdf:
+    get:
+      summary: Download the issued invoice PDF
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice PDF
+
+  /api/v1/invoices/{id}/record-payment:
+    post:
+      summary: Record a manual invoice payment
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Invoice after payment
+
+  /api/v1/invoices/{id}/void:
+    post:
+      summary: Void an unpaid invoice
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Voided invoice
+
+  /api/v1/pay-rules:
+    get:
+      summary: List driver pay rules
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Pay rules
+    post:
+      summary: Create a driver pay rule
+      security:
+        - CookieAuth: []
+      responses:
+        '201':
+          description: Pay rule created
+
+  /api/v1/settlements/preview:
+    post:
+      summary: Preview a settlement period
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Preview lines
+
+  /api/v1/settlement-runs:
+    get:
+      summary: List settlement runs
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Settlement runs
+    post:
+      summary: Create a settlement run
+      security:
+        - CookieAuth: []
+      responses:
+        '201':
+          description: Settlement run created
+
+  /api/v1/settlement-runs/{id}:
+    get:
+      summary: Get a settlement run
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Settlement lines
+
+  /api/v1/settlement-runs/{id}/approve:
+    post:
+      summary: Approve a settlement run
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Approved settlement
+
+  /api/v1/settlement-runs/{id}/lines/{trip_id}:
+    patch:
+      summary: Record a manual settlement adjustment before approval
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+        - in: path
+          name: trip_id
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Settlement run after adjustment
+
+  /api/v1/settlement-runs/{id}/csv:
+    get:
+      summary: Download an approved settlement CSV
+      security:
+        - CookieAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Settlement CSV
 
 components:
   securitySchemes:
@@ -1551,6 +2179,94 @@ components:
                 type: string
                 nullable: true
 
+    ExceptionEvidence:
+      type: object
+      properties:
+        kind:
+          type: string
+        field:
+          type: string
+        value: {}
+        claim:
+          type: string
+
+    ExceptionBrief:
+      type: object
+      properties:
+        vehicle_reg:
+          type: string
+        trip_id:
+          type: integer
+        source:
+          type: string
+          enum: [rules_fallback]
+        summary:
+          type: string
+        proposed_next_action:
+          type: string
+        uncertainty:
+          type: string
+          enum: [low, medium, high]
+        stale_data:
+          type: boolean
+        freshness:
+          type: string
+        recorded_at:
+          type: string
+          format: date-time
+          nullable: true
+        route:
+          type: string
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExceptionEvidence'
+        draft_message:
+          type: string
+        rules_fallback:
+          type: array
+          items:
+            type: string
+        gated_actions:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+              label:
+                type: string
+              requires_approval:
+                type: boolean
+              executed:
+                type: boolean
+        draft_issues:
+          type: array
+          items:
+            type: string
+
+    ExceptionActionResult:
+      type: object
+      properties:
+        vehicle_reg:
+          type: string
+        trip_id:
+          type: integer
+        action:
+          type: string
+        approved:
+          type: boolean
+        executed:
+          type: boolean
+        stale_data:
+          type: boolean
+        reason:
+          type: string
+        draft_message:
+          type: string
+        proposed_next_action:
+          type: string
+
     MaintenanceLog:
       type: object
       properties:
@@ -1790,6 +2506,188 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Expense'
+        next_cursor:
+          type: string
+          nullable: true
+
+    ClientLedger:
+      type: object
+      description: Directory metadata only. Opening balances, credit terms, tally accounts, and bank accounts are not posted to the expense ledger.
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        group:
+          type: string
+        tally_account:
+          type: string
+        opening_balance:
+          type: string
+        opening_balance_date:
+          type: string
+        credit_days:
+          type: string
+        credit_limit:
+          type: string
+        branches:
+          type: string
+        bank_accounts:
+          type: string
+
+    ClientContact:
+      type: object
+      properties:
+        id:
+          type: string
+        client_id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        mobile:
+          type: string
+        role:
+          type: string
+        is_primary:
+          type: boolean
+        is_active:
+          type: boolean
+
+    ClientContactWrite:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        mobile:
+          type: string
+        role:
+          type: string
+        is_primary:
+          type: boolean
+
+    Client:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        code:
+          type: string
+        type:
+          type: string
+          enum: [Customer, Consignee, Consignor, Consignor & Consignee]
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        pin:
+          type: string
+        email:
+          type: string
+        mobile:
+          type: string
+        gst:
+          type: string
+        pan_entity:
+          type: string
+        pan:
+          type: string
+        branches:
+          type: string
+        ledger:
+          type: string
+        tds:
+          type: string
+        client_to:
+          type: string
+        business_verticals:
+          type: string
+        point_based_cn:
+          type: boolean
+        default_branch:
+          type: boolean
+        custom_fields:
+          type: string
+        ledgers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientLedger'
+        contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientContact'
+        is_active:
+          type: boolean
+
+    ClientWrite:
+      type: object
+      required: [name, code]
+      properties:
+        name:
+          type: string
+        code:
+          type: string
+        type:
+          type: string
+          enum: [Customer, Consignee, Consignor, Consignor & Consignee]
+        address:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        pin:
+          type: string
+        email:
+          type: string
+        mobile:
+          type: string
+        gst:
+          type: string
+        pan_entity:
+          type: string
+        pan:
+          type: string
+        branches:
+          type: string
+        ledger:
+          type: string
+        tds:
+          type: string
+        client_to:
+          type: string
+        business_verticals:
+          type: string
+        point_based_cn:
+          type: boolean
+        default_branch:
+          type: boolean
+        custom_fields:
+          type: string
+        ledgers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientLedger'
+        contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClientContactWrite'
+
+    ClientList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Client'
         next_cursor:
           type: string
           nullable: true

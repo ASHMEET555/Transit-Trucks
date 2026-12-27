@@ -259,7 +259,86 @@ func main() {
 		}
 	}
 
+	// 5b. Client directory demo records
+	if _, err := tx.Exec(ctx, `DELETE FROM client_contacts`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing client_contacts: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM clients`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing clients: %v\n", err)
+		os.Exit(1)
+	}
+	demoClients := []struct {
+		id, code, name, typ, address, city, state, pin, email, mobile, gst, panEntity, pan, branches, ledger, tds, verticals string
+		pointBased, defaultBranch                                                                                            bool
+	}{
+		{"seed-acme", "CL-1001", "Acme Traders", "Customer", "14 Market Road", "Mumbai", "Maharashtra", "400001", "billing@acmetraders.in", "9820012345", "27ABCDE1234F1Z5", "Private Limited", "ABCDE1234F", "Mumbai, Pune", "Acme Receivable", "194C", "Retail, Distribution", false, true},
+		{"seed-sharma", "CL-1002", "Sharma Logistics", "Consignor & Consignee", "8 Transport Nagar", "Delhi", "Delhi", "110042", "ops@sharmalogistics.in", "9811087654", "07ABCDE5678G1Z2", "Partnership", "ABCDE5678G", "Delhi", "Sharma Receivable", "194C", "FMCG", true, false},
+	}
+	for _, c := range demoClients {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO clients (
+				id, code, name, type, address, city, state, pin, email, mobile, gst, pan_entity, pan,
+				branches, ledger, tds, client_to, business_verticals, point_based_cn, default_branch,
+				custom_fields, ledgers, is_active, created_at, updated_at
+			) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,'Transit Operations',$17,$18,$19,'','[]'::jsonb,true,$20,$20)`,
+			c.id, c.code, c.name, c.typ, c.address, c.city, c.state, c.pin, c.email, c.mobile, c.gst, c.panEntity, c.pan,
+			c.branches, c.ledger, c.tds, c.verticals, c.pointBased, c.defaultBranch, now)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error inserting client %s: %v\n", c.code, err)
+			os.Exit(1)
+		}
+		_, err = tx.Exec(ctx, `
+			INSERT INTO client_contacts (id, client_id, name, email, mobile, role, is_primary, is_active, created_at, updated_at)
+			VALUES ($1,$2,$3,$4,$5,'Primary',true,true,$6,$6)`,
+			c.id+"-contact", c.id, c.name, c.email, c.mobile, now)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error inserting client contact %s: %v\n", c.code, err)
+			os.Exit(1)
+		}
+	}
+
 	// 6. Reset dependent tables
+	if _, err := tx.Exec(ctx, `DELETE FROM driver_pay_rules`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing driver_pay_rules: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM invoice_payments`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing invoice_payments: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM invoice_lines`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing invoice_lines: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM invoices`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing invoices: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM settlement_lines`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing settlement_lines: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM settlement_runs`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing settlement_runs: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM trip_commercials`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing trip_commercials: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM document_idempotency`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing document_idempotency: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM extraction_jobs`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing extraction_jobs: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM documents`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing documents: %v\n", err)
+		os.Exit(1)
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM expenses`); err != nil {
 		fmt.Fprintf(os.Stderr, "Error clearing expenses: %v\n", err)
 		os.Exit(1)
@@ -358,6 +437,12 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Error resetting sequence: %v\n", e)
 			os.Exit(1)
 		}
+	}
+
+	if _, err := tx.Exec(ctx, `INSERT INTO driver_pay_rules (id, driver_license, rule_type, rate_minor, currency, effective_from) VALUES ($1, NULL, 'per_trip', 25000, 'USD', $2)`,
+		uuid.NewString(), "2020-01-01"); err != nil {
+		fmt.Fprintf(os.Stderr, "Error inserting default pay rule: %v\n", err)
+		os.Exit(1)
 	}
 
 	if err := tx.Commit(ctx); err != nil {

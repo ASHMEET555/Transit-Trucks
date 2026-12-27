@@ -12,6 +12,34 @@ const (
 	CookieAuthScopes = "CookieAuth.Scopes"
 )
 
+// Defines values for ClientType.
+const (
+	ClientTypeConsignee          ClientType = "Consignee"
+	ClientTypeConsignor          ClientType = "Consignor"
+	ClientTypeConsignorConsignee ClientType = "Consignor & Consignee"
+	ClientTypeCustomer           ClientType = "Customer"
+)
+
+// Defines values for ClientWriteType.
+const (
+	ClientWriteTypeConsignee          ClientWriteType = "Consignee"
+	ClientWriteTypeConsignor          ClientWriteType = "Consignor"
+	ClientWriteTypeConsignorConsignee ClientWriteType = "Consignor & Consignee"
+	ClientWriteTypeCustomer           ClientWriteType = "Customer"
+)
+
+// Defines values for ExceptionBriefSource.
+const (
+	RulesFallback ExceptionBriefSource = "rules_fallback"
+)
+
+// Defines values for ExceptionBriefUncertainty.
+const (
+	High   ExceptionBriefUncertainty = "high"
+	Low    ExceptionBriefUncertainty = "low"
+	Medium ExceptionBriefUncertainty = "medium"
+)
+
 // Defines values for LiveVehicleListItemsFreshness.
 const (
 	Fresh      LiveVehicleListItemsFreshness = "fresh"
@@ -51,6 +79,21 @@ const (
 	PostApiV1AuthLoginJSONBodyExpectedRoleSafetyOfficer    PostApiV1AuthLoginJSONBodyExpectedRole = "Safety Officer"
 )
 
+// Defines values for GetApiV1ClientsParamsType.
+const (
+	Consignee          GetApiV1ClientsParamsType = "Consignee"
+	Consignor          GetApiV1ClientsParamsType = "Consignor"
+	ConsignorConsignee GetApiV1ClientsParamsType = "Consignor & Consignee"
+	Customer           GetApiV1ClientsParamsType = "Customer"
+)
+
+// Defines values for PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBodyAction.
+const (
+	Reassign    PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBodyAction = "reassign"
+	Reroute     PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBodyAction = "reroute"
+	SendMessage PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBodyAction = "send_message"
+)
+
 // Defines values for PostApiV1UsersJSONBodyRole.
 const (
 	PostApiV1UsersJSONBodyRoleAdmin            PostApiV1UsersJSONBodyRole = "Admin"
@@ -77,6 +120,107 @@ type AuditLogList struct {
 	Items      *[]AuditLog `json:"items,omitempty"`
 	NextCursor *string     `json:"next_cursor"`
 }
+
+// Client defines model for Client.
+type Client struct {
+	Address           *string          `json:"address,omitempty"`
+	Branches          *string          `json:"branches,omitempty"`
+	BusinessVerticals *string          `json:"business_verticals,omitempty"`
+	City              *string          `json:"city,omitempty"`
+	ClientTo          *string          `json:"client_to,omitempty"`
+	Code              *string          `json:"code,omitempty"`
+	Contacts          *[]ClientContact `json:"contacts,omitempty"`
+	CustomFields      *string          `json:"custom_fields,omitempty"`
+	DefaultBranch     *bool            `json:"default_branch,omitempty"`
+	Email             *string          `json:"email,omitempty"`
+	Gst               *string          `json:"gst,omitempty"`
+	Id                *string          `json:"id,omitempty"`
+	IsActive          *bool            `json:"is_active,omitempty"`
+	Ledger            *string          `json:"ledger,omitempty"`
+	Ledgers           *[]ClientLedger  `json:"ledgers,omitempty"`
+	Mobile            *string          `json:"mobile,omitempty"`
+	Name              *string          `json:"name,omitempty"`
+	Pan               *string          `json:"pan,omitempty"`
+	PanEntity         *string          `json:"pan_entity,omitempty"`
+	Pin               *string          `json:"pin,omitempty"`
+	PointBasedCn      *bool            `json:"point_based_cn,omitempty"`
+	State             *string          `json:"state,omitempty"`
+	Tds               *string          `json:"tds,omitempty"`
+	Type              *ClientType      `json:"type,omitempty"`
+}
+
+// ClientType defines model for Client.Type.
+type ClientType string
+
+// ClientContact defines model for ClientContact.
+type ClientContact struct {
+	ClientId  *string `json:"client_id,omitempty"`
+	Email     *string `json:"email,omitempty"`
+	Id        *string `json:"id,omitempty"`
+	IsActive  *bool   `json:"is_active,omitempty"`
+	IsPrimary *bool   `json:"is_primary,omitempty"`
+	Mobile    *string `json:"mobile,omitempty"`
+	Name      *string `json:"name,omitempty"`
+	Role      *string `json:"role,omitempty"`
+}
+
+// ClientContactWrite defines model for ClientContactWrite.
+type ClientContactWrite struct {
+	Email     *string `json:"email,omitempty"`
+	IsPrimary *bool   `json:"is_primary,omitempty"`
+	Mobile    *string `json:"mobile,omitempty"`
+	Name      string  `json:"name"`
+	Role      *string `json:"role,omitempty"`
+}
+
+// ClientLedger Directory metadata only. Opening balances, credit terms, tally accounts, and bank accounts are not posted to the expense ledger.
+type ClientLedger struct {
+	BankAccounts       *string `json:"bank_accounts,omitempty"`
+	Branches           *string `json:"branches,omitempty"`
+	Code               *string `json:"code,omitempty"`
+	CreditDays         *string `json:"credit_days,omitempty"`
+	CreditLimit        *string `json:"credit_limit,omitempty"`
+	Group              *string `json:"group,omitempty"`
+	Name               *string `json:"name,omitempty"`
+	OpeningBalance     *string `json:"opening_balance,omitempty"`
+	OpeningBalanceDate *string `json:"opening_balance_date,omitempty"`
+	TallyAccount       *string `json:"tally_account,omitempty"`
+}
+
+// ClientList defines model for ClientList.
+type ClientList struct {
+	Items      *[]Client `json:"items,omitempty"`
+	NextCursor *string   `json:"next_cursor"`
+}
+
+// ClientWrite defines model for ClientWrite.
+type ClientWrite struct {
+	Address           *string               `json:"address,omitempty"`
+	Branches          *string               `json:"branches,omitempty"`
+	BusinessVerticals *string               `json:"business_verticals,omitempty"`
+	City              *string               `json:"city,omitempty"`
+	ClientTo          *string               `json:"client_to,omitempty"`
+	Code              string                `json:"code"`
+	Contacts          *[]ClientContactWrite `json:"contacts,omitempty"`
+	CustomFields      *string               `json:"custom_fields,omitempty"`
+	DefaultBranch     *bool                 `json:"default_branch,omitempty"`
+	Email             *string               `json:"email,omitempty"`
+	Gst               *string               `json:"gst,omitempty"`
+	Ledger            *string               `json:"ledger,omitempty"`
+	Ledgers           *[]ClientLedger       `json:"ledgers,omitempty"`
+	Mobile            *string               `json:"mobile,omitempty"`
+	Name              string                `json:"name"`
+	Pan               *string               `json:"pan,omitempty"`
+	PanEntity         *string               `json:"pan_entity,omitempty"`
+	Pin               *string               `json:"pin,omitempty"`
+	PointBasedCn      *bool                 `json:"point_based_cn,omitempty"`
+	State             *string               `json:"state,omitempty"`
+	Tds               *string               `json:"tds,omitempty"`
+	Type              *ClientWriteType      `json:"type,omitempty"`
+}
+
+// ClientWriteType defines model for ClientWrite.Type.
+type ClientWriteType string
 
 // DashboardKPIs defines model for DashboardKPIs.
 type DashboardKPIs struct {
@@ -144,6 +288,57 @@ type ErrorDetail struct {
 // ErrorEnvelope defines model for ErrorEnvelope.
 type ErrorEnvelope struct {
 	Error ErrorDetail `json:"error"`
+}
+
+// ExceptionActionResult defines model for ExceptionActionResult.
+type ExceptionActionResult struct {
+	Action             *string `json:"action,omitempty"`
+	Approved           *bool   `json:"approved,omitempty"`
+	DraftMessage       *string `json:"draft_message,omitempty"`
+	Executed           *bool   `json:"executed,omitempty"`
+	ProposedNextAction *string `json:"proposed_next_action,omitempty"`
+	Reason             *string `json:"reason,omitempty"`
+	StaleData          *bool   `json:"stale_data,omitempty"`
+	TripId             *int    `json:"trip_id,omitempty"`
+	VehicleReg         *string `json:"vehicle_reg,omitempty"`
+}
+
+// ExceptionBrief defines model for ExceptionBrief.
+type ExceptionBrief struct {
+	DraftIssues  *[]string            `json:"draft_issues,omitempty"`
+	DraftMessage *string              `json:"draft_message,omitempty"`
+	Evidence     *[]ExceptionEvidence `json:"evidence,omitempty"`
+	Freshness    *string              `json:"freshness,omitempty"`
+	GatedActions *[]struct {
+		Executed         *bool   `json:"executed,omitempty"`
+		Id               *string `json:"id,omitempty"`
+		Label            *string `json:"label,omitempty"`
+		RequiresApproval *bool   `json:"requires_approval,omitempty"`
+	} `json:"gated_actions,omitempty"`
+	ProposedNextAction *string                    `json:"proposed_next_action,omitempty"`
+	RecordedAt         *time.Time                 `json:"recorded_at"`
+	Route              *string                    `json:"route,omitempty"`
+	RulesFallback      *[]string                  `json:"rules_fallback,omitempty"`
+	Source             *ExceptionBriefSource      `json:"source,omitempty"`
+	StaleData          *bool                      `json:"stale_data,omitempty"`
+	Summary            *string                    `json:"summary,omitempty"`
+	TripId             *int                       `json:"trip_id,omitempty"`
+	Uncertainty        *ExceptionBriefUncertainty `json:"uncertainty,omitempty"`
+	VehicleReg         *string                    `json:"vehicle_reg,omitempty"`
+}
+
+// ExceptionBriefSource defines model for ExceptionBrief.Source.
+type ExceptionBriefSource string
+
+// ExceptionBriefUncertainty defines model for ExceptionBrief.Uncertainty.
+type ExceptionBriefUncertainty string
+
+// ExceptionEvidence defines model for ExceptionEvidence.
+type ExceptionEvidence struct {
+	Claim *string      `json:"claim,omitempty"`
+	Field *string      `json:"field,omitempty"`
+	Kind  *string      `json:"kind,omitempty"`
+	Value *interface{} `json:"value,omitempty"`
 }
 
 // Expense defines model for Expense.
@@ -374,6 +569,18 @@ type PostApiV1AuthLoginJSONBody struct {
 // PostApiV1AuthLoginJSONBodyExpectedRole defines parameters for PostApiV1AuthLogin.
 type PostApiV1AuthLoginJSONBodyExpectedRole string
 
+// GetApiV1ClientsParams defines parameters for GetApiV1Clients.
+type GetApiV1ClientsParams struct {
+	Q               *string                    `form:"q,omitempty" json:"q,omitempty"`
+	Type            *GetApiV1ClientsParamsType `form:"type,omitempty" json:"type,omitempty"`
+	IncludeInactive *bool                      `form:"include_inactive,omitempty" json:"include_inactive,omitempty"`
+	Cursor          *string                    `form:"cursor,omitempty" json:"cursor,omitempty"`
+	Limit           *int                       `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// GetApiV1ClientsParamsType defines parameters for GetApiV1Clients.
+type GetApiV1ClientsParamsType string
+
 // GetApiV1DashboardExportCsvParams defines parameters for GetApiV1DashboardExportCsv.
 type GetApiV1DashboardExportCsvParams struct {
 	From       *string `form:"from,omitempty" json:"from,omitempty"`
@@ -420,6 +627,15 @@ type PostApiV1InternalJobsLicenseCheckParams struct {
 type GetApiV1LiveVehiclesParams struct {
 	IfNoneMatch *string `json:"If-None-Match,omitempty"`
 }
+
+// PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBody defines parameters for PostApiV1LiveVehiclesVehicleRegExceptionActions.
+type PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBody struct {
+	Action   PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBodyAction `json:"action"`
+	Approved bool                                                          `json:"approved"`
+}
+
+// PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBodyAction defines parameters for PostApiV1LiveVehiclesVehicleRegExceptionActions.
+type PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBodyAction string
 
 // PutApiV1MaintenanceIdCloseJSONBody defines parameters for PutApiV1MaintenanceIdClose.
 type PutApiV1MaintenanceIdCloseJSONBody struct {
@@ -477,6 +693,18 @@ type PostApiV1AuthChangePasswordJSONRequestBody PostApiV1AuthChangePasswordJSONB
 // PostApiV1AuthLoginJSONRequestBody defines body for PostApiV1AuthLogin for application/json ContentType.
 type PostApiV1AuthLoginJSONRequestBody PostApiV1AuthLoginJSONBody
 
+// PostApiV1ClientsJSONRequestBody defines body for PostApiV1Clients for application/json ContentType.
+type PostApiV1ClientsJSONRequestBody = ClientWrite
+
+// PatchApiV1ClientsIdJSONRequestBody defines body for PatchApiV1ClientsId for application/json ContentType.
+type PatchApiV1ClientsIdJSONRequestBody = ClientWrite
+
+// PutApiV1ClientsIdJSONRequestBody defines body for PutApiV1ClientsId for application/json ContentType.
+type PutApiV1ClientsIdJSONRequestBody = ClientWrite
+
+// PostApiV1ClientsIdContactsJSONRequestBody defines body for PostApiV1ClientsIdContacts for application/json ContentType.
+type PostApiV1ClientsIdContactsJSONRequestBody = ClientContactWrite
+
 // PostApiV1DestinationsJSONRequestBody defines body for PostApiV1Destinations for application/json ContentType.
 type PostApiV1DestinationsJSONRequestBody = Destination
 
@@ -497,6 +725,9 @@ type PostApiV1FleetVehiclesJSONRequestBody = Vehicle
 
 // PutApiV1FleetVehiclesRegJSONRequestBody defines body for PutApiV1FleetVehiclesReg for application/json ContentType.
 type PutApiV1FleetVehiclesRegJSONRequestBody = Vehicle
+
+// PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONRequestBody defines body for PostApiV1LiveVehiclesVehicleRegExceptionActions for application/json ContentType.
+type PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONRequestBody PostApiV1LiveVehiclesVehicleRegExceptionActionsJSONBody
 
 // PostApiV1MaintenanceJSONRequestBody defines body for PostApiV1Maintenance for application/json ContentType.
 type PostApiV1MaintenanceJSONRequestBody = MaintenanceLog

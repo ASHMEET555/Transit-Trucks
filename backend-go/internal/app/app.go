@@ -27,15 +27,16 @@ import (
 )
 
 type Config struct {
-	Secret         string
-	Logger         *slog.Logger
-	AllowedOrigins []string
-	Env            string
-	CookieDomain   string
-	DatabaseURL       string
-	MetricsToken      string
-	JobSecret         string
-	TrustedProxyCIDRs []*net.IPNet
+	Secret             string
+	Logger             *slog.Logger
+	AllowedOrigins     []string
+	Env                string
+	CookieDomain       string
+	DatabaseURL        string
+	MetricsToken       string
+	JobSecret          string
+	TrustedProxyCIDRs  []*net.IPNet
+	DocumentStorageDir string
 }
 
 func (c *Config) IsLocal() bool {
@@ -86,6 +87,7 @@ func (a *App) Start(ctx context.Context) {
 	if a.hub != nil {
 		a.hub.Start(ctx)
 	}
+	a.startDocumentWorker(ctx)
 }
 
 func (a *App) Ready() <-chan struct{} {
@@ -196,8 +198,11 @@ func (a *App) buildHandler() {
 	var h http.Handler = chain
 	// 8. Auth
 	h = middleware.Auth(a.db)(h)
-	// 7. Rate Limit (120 req/min per IP)
-	h = middleware.RateLimit(120, time.Minute, a.cfg.TrustedProxyCIDRs)(h)
+	rateLimit := 120
+	if a.cfg.IsLocal() {
+		rateLimit = 600
+	}
+	h = middleware.RateLimit(rateLimit, time.Minute, a.cfg.TrustedProxyCIDRs)(h)
 	// 6. Body Size Limit (1 MB)
 	h = middleware.BodySizeLimit(middleware.MaxBodyBytes)(h)
 	// 5. CORS
@@ -307,6 +312,53 @@ func (a *App) routes() {
 	}
 	a.registerRoute("DELETE", "/api/v1/destinations/{name}", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.deleteDestination)
 
+	docReadRoles := documentReadRoles()
+	docWriteRoles := documentWriteRoles()
+	a.registerRoute("GET", "/api/v1/documents", docReadRoles, false, a.handleListDocuments)
+	a.registerRoute("POST", "/api/v1/documents", docWriteRoles, false, a.handleUploadDocument)
+	a.registerRoute("GET", "/api/v1/documents/{id}", docReadRoles, false, a.handleGetDocument)
+	a.registerRoute("GET", "/api/v1/documents/{id}/download", docReadRoles, false, a.handleDownloadDocument)
+	a.registerRoute("POST", "/api/v1/documents/{id}/retry", docWriteRoles, false, a.handleRetryDocument)
+	a.registerRoute("POST", "/api/v1/documents/{id}/review", []string{rbac.RoleAdmin, rbac.RoleFleetManager}, false, a.handleReviewDocument)
+	a.registerRoute("POST", "/api/v1/documents/{id}/create-trip", []string{rbac.RoleAdmin, rbac.RoleFleetManager}, false, a.handleCreateTripFromDocument)
+
+	invRoles := invoiceRoles()
+	invWriteRoles := []string{rbac.RoleAdmin, rbac.RoleFinancialAnalyst}
+	a.registerRoute("GET", "/api/v1/invoices", invRoles, false, a.handleListInvoices)
+	a.registerRoute("GET", "/api/v1/invoices/{id}", invRoles, false, a.handleGetInvoice)
+	a.registerRoute("PATCH", "/api/v1/invoices/{id}", invWriteRoles, false, a.handlePatchInvoice)
+	a.registerRoute("POST", "/api/v1/invoices/{id}/issue", invWriteRoles, false, a.handleIssueInvoice)
+	a.registerRoute("GET", "/api/v1/invoices/{id}/pdf", invRoles, false, a.handleInvoicePDF)
+	a.registerRoute("POST", "/api/v1/invoices/{id}/record-payment", invWriteRoles, false, a.handleRecordInvoicePayment)
+	a.registerRoute("POST", "/api/v1/invoices/{id}/void", invWriteRoles, false, a.handleVoidInvoice)
+	a.registerRoute("POST", "/api/v1/trips/{id}/invoice", invWriteRoles, false, a.handleCreateTripInvoice)
+
+	payRoles := settlementFinanceRoles()
+	a.registerRoute("GET", "/api/v1/pay-rules", payRoles, false, a.handleListPayRules)
+	a.registerRoute("POST", "/api/v1/pay-rules", payRoles, false, a.handleCreatePayRule)
+	a.registerRoute("POST", "/api/v1/settlements/preview", payRoles, false, a.handlePreviewSettlement)
+	a.registerRoute("GET", "/api/v1/settlement-runs", []string{rbac.RoleAdmin, rbac.RoleFinancialAnalyst, rbac.RoleDriver}, false, a.handleListSettlementRuns)
+	a.registerRoute("POST", "/api/v1/settlement-runs", payRoles, false, a.handleCreateSettlementRun)
+	a.registerRoute("GET", "/api/v1/settlement-runs/{id}", []string{rbac.RoleAdmin, rbac.RoleFinancialAnalyst, rbac.RoleDriver}, false, a.handleGetSettlementRun)
+	a.registerRoute("POST", "/api/v1/settlement-runs/{id}/approve", payRoles, false, a.handleApproveSettlement)
+	a.registerRoute("PATCH", "/api/v1/settlement-runs/{id}/lines/{trip_id}", payRoles, false, a.handleAdjustSettlementLine)
+	a.registerRoute("GET", "/api/v1/settlement-runs/{id}/csv", []string{rbac.RoleAdmin, rbac.RoleFinancialAnalyst, rbac.RoleDriver}, false, a.handleSettlementCSV)
+
+	// Client directory
+	clientReadRoles := clientDirectoryRoles()
+	clientWriteRoles := []string{rbac.RoleAdmin, rbac.RoleFleetManager}
+	for _, prefix := range []string{"/api/v1/clients", "/api/v1/clients/"} {
+		a.registerRoute("GET", prefix, clientReadRoles, false, a.handleListClients)
+		a.registerRoute("POST", prefix, clientWriteRoles, false, a.handleCreateClient)
+	}
+	a.registerRoute("GET", "/api/v1/clients/{id}", clientReadRoles, false, a.handleGetClient)
+	a.registerRoute("PATCH", "/api/v1/clients/{id}", clientWriteRoles, false, a.handleUpdateClient)
+	a.registerRoute("PUT", "/api/v1/clients/{id}", clientWriteRoles, false, a.handleUpdateClient)
+	a.registerRoute("POST", "/api/v1/clients/{id}/deactivate", clientWriteRoles, false, a.handleDeactivateClient)
+	a.registerRoute("POST", "/api/v1/clients/{id}/activate", clientWriteRoles, false, a.handleActivateClient)
+	a.registerRoute("GET", "/api/v1/clients/{id}/contacts", clientReadRoles, false, a.handleListClientContacts)
+	a.registerRoute("POST", "/api/v1/clients/{id}/contacts", clientWriteRoles, false, a.handleCreateClientContact)
+
 	// Trips
 	for _, prefix := range []string{"/api/v1/trips", "/api/v1/trips/"} {
 		a.registerRoute("GET", prefix, rbac.AnyAuthenticated, false, a.trips)
@@ -322,7 +374,10 @@ func (a *App) routes() {
 
 	// Live tracking & telemetry
 	a.registerRoute("POST", "/api/v1/telemetry/positions", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handlePostPosition)
-	a.registerRoute("GET", "/api/v1/live/vehicles", []string{rbac.RoleAdmin, rbac.RoleFleetManager, rbac.RoleSafetyOfficer, rbac.RoleFinancialAnalyst, rbac.RoleDriver}, false, a.handleLiveVehicles)
+	liveRoles := []string{rbac.RoleAdmin, rbac.RoleFleetManager, rbac.RoleSafetyOfficer, rbac.RoleFinancialAnalyst, rbac.RoleDriver}
+	a.registerRoute("GET", "/api/v1/live/vehicles", liveRoles, false, a.handleLiveVehicles)
+	a.registerRoute("GET", "/api/v1/live/vehicles/{vehicle_reg}/exception-brief", liveRoles, false, a.handleExceptionBrief)
+	a.registerRoute("POST", "/api/v1/live/vehicles/{vehicle_reg}/exception-actions", []string{rbac.RoleAdmin, rbac.RoleFleetManager}, false, a.handleExceptionAction)
 
 	// Maintenance
 	maintReadRoles := []string{rbac.RoleAdmin, rbac.RoleFleetManager, rbac.RoleSafetyOfficer}
@@ -1741,6 +1796,9 @@ func (a *App) trips(w http.ResponseWriter, r *http.Request) {
 			cAt := completedAt.Format(time.RFC3339)
 			t.CompletedAt = &cAt
 		}
+		if user != nil {
+			redactTripForRole(user.Role, &t)
+		}
 		items = append(items, t)
 	}
 
@@ -1748,12 +1806,6 @@ func (a *App) trips(w http.ResponseWriter, r *http.Request) {
 		Items: items,
 	})
 }
-
-
-
-
-
-
 
 func (a *App) handleIssueRealtimeTicket(w http.ResponseWriter, r *http.Request) {
 	user := middleware.GetUser(r)
