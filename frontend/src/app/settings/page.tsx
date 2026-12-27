@@ -33,6 +33,7 @@ import { ApiError, apiRequest } from "@/lib/api"
 import { useProfile } from "@/lib/ProfileContext"
 import { RBAC_CONFIG } from "@/lib/rbacConfig"
 import { EmptyNote, ForbiddenBlock } from "../dashboard/_components/states"
+import { EldPanel } from "./_components/EldPanel"
 
 type MeResponse = {
   id: string
@@ -218,6 +219,8 @@ export default function SettingsPage() {
         </div>
         <Button type="submit" disabled={saving}>{saving ? "Updating…" : "Update password"}</Button>
       </form>
+
+      {(me?.role === "Admin" || me?.role === "Fleet Manager") && <EldPanel />}
 
       <section aria-label="Users admin">
         {isUsersAdmin ? (

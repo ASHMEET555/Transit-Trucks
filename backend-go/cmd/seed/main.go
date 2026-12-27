@@ -323,6 +323,20 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Error clearing settlement_runs: %v\n", err)
 		os.Exit(1)
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM eld_events`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing eld_events: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM eld_vehicle_maps`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing eld_vehicle_maps: %v\n", err)
+		os.Exit(1)
+	}
+	for _, reg := range vehicleRegs {
+		if _, err = tx.Exec(ctx, `INSERT INTO eld_vehicle_maps (provider, provider_vehicle_id, vehicle_reg) VALUES ('transit-eld', $1, $2)`, "ELD-"+reg, reg); err != nil {
+			fmt.Fprintf(os.Stderr, "Error mapping ELD vehicle %s: %v\n", reg, err)
+			os.Exit(1)
+		}
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM detention_charges`); err != nil {
 		fmt.Fprintf(os.Stderr, "Error clearing detention_charges: %v\n", err)
 		os.Exit(1)
