@@ -22,7 +22,7 @@ func applyLaunchMigrations(t *testing.T) {
 	pool := getTestDB(t)
 	defer pool.Close()
 	root := findRepoRoot(t)
-	for _, name := range []string{"000009_clients.up.sql", "000010_documents.up.sql", "000011_invoices.up.sql", "000012_settlements.up.sql", "000013_invoice_payment_ref.up.sql"} {
+	for _, name := range []string{"000009_clients.up.sql", "000010_documents.up.sql", "000011_invoices.up.sql", "000012_settlements.up.sql", "000013_invoice_payment_ref.up.sql", "000014_document_job_lease.up.sql", "000015_trip_stop_events.up.sql"} {
 		sqlBytes, err := os.ReadFile(filepath.Join(root, "backend-go", "migrations", name))
 		if err != nil {
 			t.Fatalf("read %s: %v", name, err)
@@ -243,5 +243,51 @@ func TestDocumentIntakeReviewCreateTripAndRoles(t *testing.T) {
 	app.ServeHTTP(otherRec, otherReq)
 	if otherRec.Code != http.StatusForbidden {
 		t.Fatalf("other driver should be denied, got %d %s", otherRec.Code, otherRec.Body.String())
+	}
+}
+
+func TestReclaimStalledDocumentJob(t *testing.T) {
+	applyLaunchMigrations(t)
+	db := getTestDB(t)
+	defer db.Close()
+	app := setupTestApp(t, db, true)
+	ctx := context.Background()
+	id := uuid.NewString()
+	_, err := db.Exec(ctx, `INSERT INTO documents (id, uploader_id, uploader_email, doc_type, original_filename, content_type, size_bytes, storage_key, digest, job_state)
+		VALUES ($1,'tester','tester@transitops.com','pod','stalled.pdf','application/pdf',12,$2,$3,'processing')`, id, id+".pdf", id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = db.Exec(ctx, `INSERT INTO extraction_jobs (id, document_id, state, attempts, started_at, lease_until)
+		VALUES ($1,$2,'processing',1, now() - interval '5 minutes', now() - interval '4 minutes')`, uuid.NewString(), id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		_, _ = db.Exec(ctx, `DELETE FROM extraction_jobs WHERE document_id = $1`, id)
+		_, _ = db.Exec(ctx, `DELETE FROM documents WHERE id = $1`, id)
+	}()
+	app.reclaimStalledDocumentJobs(ctx)
+	var state string
+	if err := db.QueryRow(ctx, `SELECT job_state FROM documents WHERE id = $1`, id).Scan(&state); err != nil {
+		t.Fatal(err)
+	}
+	if state != "queued" {
+		t.Fatalf("stalled job should be requeued, got %s", state)
+	}
+}
+
+func TestPublicOpsPreviewIsUnauthenticated(t *testing.T) {
+	db := getTestDB(t)
+	defer db.Close()
+	app := setupTestApp(t, db, true)
+	req := httptest.NewRequest(http.MethodGet, "/api/v1/public/ops-preview", nil)
+	rec := httptest.NewRecorder()
+	app.ServeHTTP(rec, req)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("public preview: %d %s", rec.Code, rec.Body.String())
+	}
+	if !bytes.Contains(rec.Body.Bytes(), []byte(`"source":"live"`)) {
+		t.Fatalf("expected live preview payload, got %s", rec.Body.String())
 	}
 }

@@ -10,6 +10,7 @@ export const ACCOUNTS = {
   admin: process.env.E2E_ADMIN_EMAIL || "admin@transitops.com",
   driver: process.env.E2E_DRIVER_EMAIL || "driver1@transitops.com",
   safety: process.env.E2E_SAFETY_EMAIL || "safety@transitops.com",
+  finance: process.env.E2E_FINANCE_EMAIL || "finance@transitops.com",
 }
 
 export async function pause(ms: number) {
