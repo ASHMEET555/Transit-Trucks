@@ -1,0 +1,15 @@
+{
+  "eventId": "samsara-fixture-evt-1",
+  "eventType": "VehicleGps",
+  "eventTime": "2026-12-28T06:00:00Z",
+  "data": {
+    "vehicle": { "id": "212014918732717", "name": "Fixture Truck" },
+    "gps": {
+      "time": "2026-12-28T06:00:00Z",
+      "latitude": 39.5296,
+      "longitude": -119.8138,
+      "headingDegrees": 90,
+      "speedMilesPerHour": 30
+    }
+  }
+}

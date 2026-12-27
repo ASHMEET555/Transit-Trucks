@@ -1,0 +1,16 @@
+{
+  "data": [
+    {
+      "id": "212014918732717",
+      "name": "Fixture Truck",
+      "gps": {
+        "time": "2026-12-28T06:05:00Z",
+        "latitude": 39.54,
+        "longitude": -119.8,
+        "headingDegrees": 88,
+        "speedMilesPerHour": 32
+      }
+    }
+  ],
+  "pagination": { "endCursor": "", "hasNextPage": false }
+}
