@@ -22,6 +22,7 @@ type PositionInput struct {
 	OdometerKm     *float64
 	ReeferTempC    *float64
 	DrivingMinutes *int
+	AllowAged      bool // ELD events keep their source timestamp even when older than 10 minutes
 }
 
 // IngestError is a validation/gating failure with a stable API error code.
@@ -59,8 +60,16 @@ func IngestPosition(ctx context.Context, tx pgx.Tx, input PositionInput) (bool, 
 		return false, &IngestError{Code: "VALIDATION_FAILED", Message: "recorded_at is required", Field: "recorded_at"}
 	}
 	now := time.Now().UTC()
-	if input.RecordedAt.Before(now.Add(-10*time.Minute)) {
-		return false, &IngestError{Code: "VALIDATION_FAILED", Message: "recorded_at is older than 10 minutes", Field: "recorded_at"}
+	maxAge := 10 * time.Minute
+	if input.AllowAged {
+		maxAge = 48 * time.Hour
+	}
+	if input.RecordedAt.Before(now.Add(-maxAge)) {
+		msg := "recorded_at is older than 10 minutes"
+		if input.AllowAged {
+			msg = "recorded_at is older than 48 hours"
+		}
+		return false, &IngestError{Code: "VALIDATION_FAILED", Message: msg, Field: "recorded_at"}
 	}
 	if input.RecordedAt.After(now.Add(60 * time.Second)) {
 		return false, &IngestError{Code: "VALIDATION_FAILED", Message: "recorded_at is more than 60 seconds in the future", Field: "recorded_at"}

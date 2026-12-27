@@ -673,6 +673,32 @@ paths:
         '404':
           $ref: '#/components/responses/ErrorResponse'
 
+  /api/v1/eld/maps:
+    get:
+      summary: List ELD vehicle mappings
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Mapped ELD devices
+    put:
+      summary: Map an ELD device to a fleet vehicle
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Mapping saved
+  /api/v1/eld/events:
+    post:
+      summary: Ingest one ELD position event
+      security:
+        - CookieAuth: []
+      responses:
+        '201':
+          description: Event accepted into live telemetry
+        '200':
+          description: Duplicate or stale event stored without moving current location
+
   /api/v1/telemetry/positions:
     post:
       summary: Ingest a vehicle position report

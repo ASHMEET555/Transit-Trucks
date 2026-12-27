@@ -378,6 +378,9 @@ func (a *App) routes() {
 
 	// Live tracking & telemetry
 	a.registerRoute("POST", "/api/v1/telemetry/positions", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handlePostPosition)
+	a.registerRoute("GET", "/api/v1/eld/maps", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handleListEldMaps)
+	a.registerRoute("PUT", "/api/v1/eld/maps", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handlePutEldMap)
+	a.registerRoute("POST", "/api/v1/eld/events", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handlePostEldEvent)
 	liveRoles := []string{rbac.RoleAdmin, rbac.RoleFleetManager, rbac.RoleSafetyOfficer, rbac.RoleFinancialAnalyst, rbac.RoleDriver}
 	a.registerRoute("GET", "/api/v1/live/vehicles", liveRoles, false, a.handleLiveVehicles)
 	a.registerRoute("GET", "/api/v1/live/vehicles/{vehicle_reg}/exception-brief", liveRoles, false, a.handleExceptionBrief)
