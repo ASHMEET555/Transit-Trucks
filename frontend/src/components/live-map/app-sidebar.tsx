@@ -16,6 +16,7 @@ const ALL_ITEMS: SidebarItem[] = [
   { label: "Trips", icon: Building2, href: "/trips" },
   { label: "Documents", icon: FileText, href: "/documents" },
   { label: "Invoices", icon: FileSpreadsheet, href: "/invoices" },
+  { label: "Finance", icon: FileSpreadsheet, href: "/finance" },
   { label: "Settlements", icon: FileSpreadsheet, href: "/settlements" },
   { label: "Vehicles", icon: Truck, href: "/fleet" },
   { label: "Drivers", icon: Users, href: "/drivers" },
@@ -39,7 +40,7 @@ export function getSidebarItemsForRole(role: string): SidebarItem[] {
     case "Safety Officer":
       return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/fleet", "/drivers", "/maintenance"].includes(i.href))
     case "Financial Analyst":
-      return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/trips", "/documents", "/invoices", "/settlements", "/clients", "/fuel-and-expenses", "/analytics", "/reports"].includes(i.href))
+      return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/trips", "/documents", "/invoices", "/finance", "/settlements", "/clients", "/fuel-and-expenses", "/analytics", "/reports"].includes(i.href))
     default:
       return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map"].includes(i.href))
   }

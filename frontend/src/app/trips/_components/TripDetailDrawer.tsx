@@ -320,6 +320,10 @@ export function TripDetailDrawer({ tripId, role, onClose }: TripDetailDrawerProp
 
               <TripStops tripId={trip.id} origin={trip.source_name} destination={trip.destination_name} status={trip.status} role={role} />
 
+              {(role === "Admin" || role === "Fleet Manager" || role === "Financial Analyst") && (
+                <TripCustomerShare tripId={trip.id} status={trip.status} role={role} />
+              )}
+
               <TripPaperwork tripId={trip.id} role={role} />
 
               <section aria-label="Timeline">
@@ -461,6 +465,7 @@ function TripStops({ tripId, origin, destination, status, role }: { tripId: numb
   const [items, setItems] = useState<{ stop_name: string; event_type: string; event_time: string }[]>([])
   const [detention, setDetention] = useState<{ dwell_minutes: number; billable_minutes: number; amount_minor: number; approved: boolean } | null>(null)
   const [reason, setReason] = useState("")
+  const [correctedAt, setCorrectedAt] = useState("")
   const [message, setMessage] = useState<string | null>(null)
   const canWrite = role === "Driver" || role === "Admin" || role === "Fleet Manager"
   const active = status === "Dispatched" || status === "Completed"
@@ -479,9 +484,10 @@ function TripStops({ tripId, origin, destination, status, role }: { tripId: numb
   async function record(stop_name: string, event_type: "arrival" | "departure") {
     setMessage(null)
     try {
+      const eventTime = role !== "Driver" && correctedAt ? new Date(correctedAt).toISOString() : undefined
       await apiRequest(`/trips/${tripId}/stops`, {
         method: "POST",
-        body: { stop_name, event_type, reason: role === "Driver" ? "" : reason },
+        body: { stop_name, event_type, reason: role === "Driver" ? "" : reason, event_time: eventTime },
       })
       load()
     } catch (err) {
@@ -505,14 +511,103 @@ function TripStops({ tripId, origin, destination, status, role }: { tripId: numb
       {canWrite && active && (
         <div className="mt-3 space-y-2">
           {role !== "Driver" && (
-            <input aria-label="Stop correction reason" className="w-full rounded-lg border border-input px-3 py-2 text-sm" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason only if correcting a recorded stop" />
+            <>
+              <input aria-label="Stop correction reason" className="w-full rounded-lg border border-input px-3 py-2 text-sm" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason only if correcting a recorded stop" />
+              <input aria-label="Corrected stop time" className="w-full rounded-lg border border-input px-3 py-2 text-sm" type="datetime-local" value={correctedAt} onChange={(e) => setCorrectedAt(e.target.value)} />
+            </>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" variant="secondary" onClick={() => void record(origin, "arrival")}>Arrive origin</Button>
-            <Button type="button" variant="secondary" onClick={() => void record(origin, "departure")}>Depart origin</Button>
-            <Button type="button" variant="secondary" onClick={() => void record(destination, "arrival")}>Arrive destination</Button>
-            <Button type="button" variant="secondary" onClick={() => void record(destination, "departure")}>Depart destination</Button>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <Button className="min-h-11 w-full" type="button" variant="secondary" onClick={() => void record(origin, "arrival")}>Arrive origin</Button>
+            <Button className="min-h-11 w-full" type="button" variant="secondary" onClick={() => void record(origin, "departure")}>Depart origin</Button>
+            <Button className="min-h-11 w-full" type="button" variant="secondary" onClick={() => void record(destination, "arrival")}>Arrive destination</Button>
+            <Button className="min-h-11 w-full" type="button" variant="secondary" onClick={() => void record(destination, "departure")}>Depart destination</Button>
           </div>
+        </div>
+      )}
+    </section>
+  )
+}
+
+function TripCustomerShare({ tripId, status, role }: { tripId: number; status: string; role: string }) {
+  const [links, setLinks] = useState<{ id: string; status: string; expires_at: string; created_by: string }[]>([])
+  const [createdUrl, setCreatedUrl] = useState<string | null>(null)
+  const [draft, setDraft] = useState<{ body: string; stale: boolean; unavailable_reason: string } | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+  const canWrite = role === "Admin" || role === "Fleet Manager"
+  const trackable = status === "Dispatched" || status === "Completed"
+
+  const load = () => {
+    void apiRequest<{ items: { id: string; status: string; expires_at: string; created_by: string }[] }>(`/trips/${tripId}/tracking-links`)
+      .then((res) => setLinks(res.items || []))
+      .catch(() => setLinks([]))
+    void apiRequest<{ body: string; stale: boolean; unavailable_reason: string }>(`/trips/${tripId}/broker-draft`)
+      .then(setDraft)
+      .catch(() => setDraft(null))
+  }
+
+  useEffect(() => { load() }, [tripId])
+
+  async function createLink() {
+    setMessage(null)
+    try {
+      const res = await apiRequest<{ token: string; path: string }>(`/trips/${tripId}/tracking-links`, { method: "POST", body: { expires_in_hours: 72 } })
+      const url = `${window.location.origin}${res.path}`
+      setCreatedUrl(url)
+      load()
+    } catch (err) {
+      setMessage(err instanceof ApiError ? err.detail : "Could not create a tracking link.")
+    }
+  }
+
+  async function expireOrRevoke(id: string, action: "expire" | "revoke") {
+    setMessage(null)
+    try {
+      await apiRequest(`/trips/${tripId}/tracking-links/${id}/${action}`, { method: "POST", body: {} })
+      load()
+    } catch (err) {
+      setMessage(err instanceof ApiError ? err.detail : "Could not update the tracking link.")
+    }
+  }
+
+  async function generateDraft() {
+    setMessage(null)
+    try {
+      const res = await apiRequest<{ body: string; stale: boolean; unavailable_reason: string }>(`/trips/${tripId}/broker-draft`, { method: "POST", body: {} })
+      setDraft(res)
+    } catch (err) {
+      setMessage(err instanceof ApiError ? err.detail : "Could not draft the broker update.")
+    }
+  }
+
+  return (
+    <section aria-label="Customer tracking" className="space-y-3">
+      <h3 className="text-sm font-semibold text-foreground">Customer tracking and broker draft</h3>
+      <p className="text-xs text-muted-foreground">Public links show load reference, stage, and the latest allowed position. Driver identity, rates, and documents stay private.</p>
+      {message && <p role="alert" className="text-xs">{message}</p>}
+      {canWrite && trackable && <Button type="button" variant="secondary" onClick={() => void createLink()}>Create tracking link</Button>}
+      {createdUrl && (
+        <p className="break-all text-xs">Share once: <a className="underline" href={createdUrl}>{createdUrl}</a></p>
+      )}
+      <ul className="space-y-1 text-xs text-muted-foreground">
+        {links.map((link) => (
+          <li key={link.id} className="flex flex-wrap items-center gap-2">
+            <span>{link.status} · expires {link.expires_at} · {link.created_by}</span>
+            {canWrite && link.status === "active" && (
+              <>
+                <Button type="button" variant="secondary" onClick={() => void expireOrRevoke(link.id, "expire")}>Expire</Button>
+                <Button type="button" variant="secondary" onClick={() => void expireOrRevoke(link.id, "revoke")}>Revoke</Button>
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
+      {canWrite && <Button type="button" variant="secondary" onClick={() => void generateDraft()}>Draft broker update</Button>}
+      {draft && (
+        <div className="space-y-2">
+          {draft.stale && <p className="text-xs">Position data is stale.</p>}
+          {draft.unavailable_reason && <p className="text-xs">{draft.unavailable_reason}</p>}
+          <textarea aria-label="Broker status draft" className="min-h-28 w-full rounded-lg border border-input px-3 py-2 text-sm" readOnly value={draft.body} />
+          <Button type="button" variant="secondary" onClick={() => void navigator.clipboard.writeText(draft.body)}>Copy draft</Button>
         </div>
       )}
     </section>

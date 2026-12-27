@@ -49,6 +49,14 @@ export default function InvoicesPage() {
   const [terms, setTerms] = useState("Net 30")
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all")
   const [error, setError] = useState<string | null>(null)
+  const [detention, setDetention] = useState<{
+    dwell_minutes: number
+    free_minutes: number
+    billable_minutes: number
+    amount_minor: number
+    approved: boolean
+    source_events?: { stop_name: string; event_type: string; event_time: string }[]
+  } | null>(null)
 
   const load = useCallback(async () => {
     const res = await apiRequest<{ items: Invoice[] }>("/invoices")
@@ -68,6 +76,12 @@ export default function InvoicesPage() {
     const rec = await apiRequest<Invoice>(`/invoices/${id}`)
     setSelected(rec)
     setTerms(rec.terms)
+    try {
+      const stops = await apiRequest<{ detention: typeof detention }>(`/trips/${rec.trip_id}/stops`)
+      setDetention(stops.detention)
+    } catch {
+      setDetention(null)
+    }
   }
 
   async function createDraft() {
@@ -214,9 +228,20 @@ export default function InvoicesPage() {
                 <Button variant="secondary" onClick={() => void saveDraft()}>Save draft</Button>
               </div>
             )}
+            {detention && (
+              <div className="space-y-1 rounded-xl bg-muted p-3 text-sm" aria-label="Detention review">
+                <p>Dwell {detention.dwell_minutes} min · free {detention.free_minutes} min · billable {detention.billable_minutes} min</p>
+                <p>Suggested amount {(detention.amount_minor / 100).toFixed(2)} {selected.currency} · {detention.approved ? "approved" : "pending approval"}</p>
+                <ul className="text-xs text-muted-foreground">
+                  {(detention.source_events || []).map((event) => (
+                    <li key={`${event.stop_name}-${event.event_type}`}>{event.stop_name} · {event.event_type} · {event.event_time}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               {canEdit && selected.status === "draft" && (
-                <Button variant="secondary" onClick={() => void apiRequest<Invoice>(`/invoices/${selected.id}/detention`, { method: "POST" }).then((inv) => { setSelected(inv); return load() }).catch((err) => setError(err instanceof ApiError ? err.detail : "Detention could not be approved."))}>
+                <Button variant="secondary" onClick={() => void apiRequest<Invoice>(`/invoices/${selected.id}/detention`, { method: "POST" }).then((inv) => { setSelected(inv); return openInvoice(inv.id) }).then(() => load()).catch((err) => setError(err instanceof ApiError ? err.detail : "Detention could not be approved."))}>
                   Approve detention line
                 </Button>
               )}

@@ -78,7 +78,10 @@ export function TripProgressCard({ vehicle }: { vehicle: LiveVehicle | null }) {
           "ETA unavailable"
         )}
         {vehicle.delay_minutes > 15 && ` · ${vehicle.delay_minutes} min over route baseline`}
-        {vehicle.source === "simulator" && " · simulated GPS"}
+        {vehicle.position_origin === "simulator" || vehicle.source === "simulator" ? " · simulated GPS" : ""}
+        {vehicle.position_origin === "manual" || vehicle.source === "manual" ? " · manual entry" : ""}
+        {vehicle.position_origin === "samsara" ? " · Samsara" : ""}
+        {vehicle.position_origin === "transit-eld" || (vehicle.source === "device" && vehicle.position_origin !== "samsara" && vehicle.position_origin !== "manual") ? " · connected provider" : ""}
       </p>
     </section>
   )

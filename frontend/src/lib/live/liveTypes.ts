@@ -18,6 +18,7 @@ export type LiveVehicle = {
   recorded_at: string | null
   age_seconds: number | null
   source: string | null
+  position_origin?: string | null
   progress_m: number | null
   route_length_m: number | null
   progress_pct: number | null

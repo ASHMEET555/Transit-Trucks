@@ -34,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const { currentProfile, isAuthenticated, isLoaded, logout } = useProfile()
-  const isPublicPage = pathname === "/" || pathname === "/login"
+  const isPublicPage = pathname === "/" || pathname === "/login" || Boolean(pathname?.startsWith("/track/"))
   const isAuthPage = pathname === "/login"
 
   const [query, setQuery] = useState("")
