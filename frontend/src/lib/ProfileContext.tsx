@@ -8,7 +8,22 @@ import React, {
   useMemo,
   useState,
 } from "react"
-import { getMeRequest, loginRequest, logoutRequest } from "@/lib/api"
+import { ApiError, getMeRequest, loginRequest, logoutRequest } from "@/lib/api"
+
+async function loadSessionProfile() {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      return await getMeRequest()
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 429 && attempt < 4) {
+        await new Promise((resolve) => setTimeout(resolve, 1500))
+        continue
+      }
+      throw err
+    }
+  }
+  throw new Error("Session lookup stayed rate limited.")
+}
 
 export interface Profile {
   id: string
@@ -47,7 +62,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   const [isLoaded, setIsLoaded] = useState(false)
 
   useEffect(() => {
-    getMeRequest()
+    loadSessionProfile()
       .then((user) => {
         setCurrentProfile(profileFromUser(user))
       })
@@ -61,7 +76,7 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (email: string, password: string, extra?: { workspace?: string; company?: string; expected_role?: string }) => {
     await loginRequest(email.trim(), password, extra)
-    const user = await getMeRequest()
+    const user = await loadSessionProfile()
     setCurrentProfile(profileFromUser(user))
   }, [])
 

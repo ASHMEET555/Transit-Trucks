@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Building2, CircleUser, FileSpreadsheet, House, LogOut, MapPinned, Settings, ShieldCheck, Truck, Users, Wrench } from "lucide-react"
+import { Building2, CircleUser, Contact, FileSpreadsheet, FileText, House, LogOut, MapPinned, Settings, ShieldCheck, Truck, Users, Wrench } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { useProfile } from "@/lib/ProfileContext"
 
@@ -14,8 +14,12 @@ const ALL_ITEMS: SidebarItem[] = [
   { label: "Overview", icon: House, href: "/dashboard" },
   { label: "Live map", icon: MapPinned, href: "/live-map" },
   { label: "Trips", icon: Building2, href: "/trips" },
+  { label: "Documents", icon: FileText, href: "/documents" },
+  { label: "Invoices", icon: FileSpreadsheet, href: "/invoices" },
+  { label: "Settlements", icon: FileSpreadsheet, href: "/settlements" },
   { label: "Vehicles", icon: Truck, href: "/fleet" },
   { label: "Drivers", icon: Users, href: "/drivers" },
+  { label: "Clients", icon: Contact, href: "/clients" },
   { label: "Maintenance", icon: Wrench, href: "/maintenance" },
   { label: "Expenses", icon: FileSpreadsheet, href: "/fuel-and-expenses" },
   { label: "Analytics", icon: CircleUser, href: "/analytics" },
@@ -29,13 +33,13 @@ export function getSidebarItemsForRole(role: string): SidebarItem[] {
     case "Admin":
       return ALL_ITEMS
     case "Fleet Manager":
-      return ALL_ITEMS.filter((i) => i.href !== "/audit")
+      return ALL_ITEMS.filter((i) => i.href !== "/audit" && i.href !== "/settlements")
     case "Driver":
-      return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/trips"].includes(i.href))
+      return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/trips", "/documents", "/settlements"].includes(i.href))
     case "Safety Officer":
       return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/fleet", "/drivers", "/maintenance"].includes(i.href))
     case "Financial Analyst":
-      return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/trips", "/fuel-and-expenses", "/analytics", "/reports"].includes(i.href))
+      return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map", "/trips", "/documents", "/invoices", "/settlements", "/clients", "/fuel-and-expenses", "/analytics", "/reports"].includes(i.href))
     default:
       return ALL_ITEMS.filter((i) => ["/dashboard", "/live-map"].includes(i.href))
   }
