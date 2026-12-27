@@ -1,6 +1,6 @@
 "use client"
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react"
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
 import { ApiError, apiBlobUrl, apiRequest, apiUpload, documentDownloadUrl, fetchAllItems } from "@/lib/api"
@@ -60,6 +60,7 @@ export default function DocumentsPage() {
   const [drivers, setDrivers] = useState<{ license_number: string; name: string }[]>([])
   const [clients, setClients] = useState<{ id: string; name: string }[]>([])
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const dirtyFields = useRef(false)
 
   const load = useCallback(async () => {
     const res = await apiRequest<{ items: Doc[] }>("/documents")
@@ -71,16 +72,30 @@ export default function DocumentsPage() {
     void load().catch((err) => setError(err instanceof ApiError ? err.detail : "Could not load documents."))
   }, [isLoaded, load])
 
+  const hydrateFields = useCallback((doc: Doc, preserveEdits: boolean) => {
+    setFields((prev) => {
+      const next: Record<string, string> = {}
+      for (const [key] of doc.doc_type === "rate_confirmation" ? RATE_FIELDS : PROOF_FIELDS) {
+        const extracted = doc.reviewed_fields?.[key]?.value || doc.extracted_fields?.[key]?.value || ""
+        next[key] = preserveEdits && prev[key] ? prev[key] : extracted
+      }
+      return next
+    })
+  }, [])
+
   useEffect(() => {
     if (!selected || selected.job_state === "succeeded" || selected.job_state === "failed") return
     const timer = setInterval(() => {
       void apiRequest<Doc>(`/documents/${selected.id}`).then((doc) => {
         setSelected(doc)
+        if (doc.job_state === "succeeded" || doc.job_state === "failed") {
+          hydrateFields(doc, dirtyFields.current)
+        }
         void load()
       })
     }, 1000)
     return () => clearInterval(timer)
-  }, [selected, load])
+  }, [selected, load, hydrateFields])
 
   useEffect(() => {
     if (!canIntake) return
@@ -100,12 +115,9 @@ export default function DocumentsPage() {
   const fieldDefs = selected?.doc_type === "rate_confirmation" ? RATE_FIELDS : PROOF_FIELDS
 
   function openDoc(doc: Doc) {
+    dirtyFields.current = false
     setSelected(doc)
-    const next: Record<string, string> = {}
-    for (const [key] of doc.doc_type === "rate_confirmation" ? RATE_FIELDS : PROOF_FIELDS) {
-      next[key] = doc.reviewed_fields?.[key]?.value || doc.extracted_fields?.[key]?.value || ""
-    }
-    setFields(next)
+    hydrateFields(doc, false)
     void apiBlobUrl(`/documents/${doc.id}/download`)
       .then((url) => {
         setPreviewUrl((prev) => {
@@ -228,13 +240,16 @@ export default function DocumentsPage() {
               <a className="text-sm underline" href={documentDownloadUrl(selected.id)} target="_blank" rel="noreferrer">Open original</a>
             </div>
             <p className="text-sm text-muted-foreground">Extraction: {selected.job_state}{selected.extraction_error ? ` · ${selected.extraction_error}` : ""}</p>
+            {selected.job_state === "succeeded" && !fields.external_ref && (
+              <p role="status" className="rounded-xl bg-sand px-3 py-2 text-sm">Manual review required. Enter the load reference before accepting this document.</p>
+            )}
             {previewUrl && (
               <iframe title="Original document preview" src={previewUrl} className="h-64 w-full rounded-xl border border-border bg-muted" />
             )}
             {fieldDefs.map(([key, label]) => (
               <label key={key} className="block text-sm">
                 {label}
-                <Input className="mt-1" value={fields[key] || ""} onChange={(e) => setFields({ ...fields, [key]: e.target.value })} />
+                <Input className="mt-1" value={fields[key] || ""} onChange={(e) => { dirtyFields.current = true; setFields({ ...fields, [key]: e.target.value }) }} />
                 {selected.extracted_fields?.[key]?.snippet && (
                   <span className="mt-1 block text-xs text-muted-foreground">
                     Page {selected.extracted_fields[key].page || "?"}: {selected.extracted_fields[key].snippet}

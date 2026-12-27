@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"os/exec"
@@ -26,12 +27,15 @@ type extractedField struct {
 
 type extractedFields map[string]extractedField
 
-func extractDocumentText(path, contentType string) (pages []string, err error) {
+func extractDocumentText(ctx context.Context, path, contentType string) (pages []string, err error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	switch contentType {
 	case "application/pdf":
-		return extractPDFPages(path)
+		return extractPDFPages(ctx, path)
 	case "image/jpeg", "image/png":
-		text, ocrErr := ocrFile(path)
+		text, ocrErr := ocrFile(ctx, path)
 		if ocrErr != nil {
 			return nil, ocrErr
 		}
@@ -41,7 +45,7 @@ func extractDocumentText(path, contentType string) (pages []string, err error) {
 	}
 }
 
-func extractPDFPages(path string) ([]string, error) {
+func extractPDFPages(ctx context.Context, path string) ([]string, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
@@ -61,6 +65,9 @@ func extractPDFPages(path string) ([]string, error) {
 	pages := make([]string, 0, reader.NumPage())
 	empty := true
 	for i := 1; i <= reader.NumPage(); i++ {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		page := reader.Page(i)
 		text, pageErr := page.GetPlainText(nil)
 		if pageErr != nil {
@@ -73,7 +80,7 @@ func extractPDFPages(path string) ([]string, error) {
 		pages = append(pages, text)
 	}
 	if empty {
-		ocrPages, ocrErr := ocrPDFPages(path, reader.NumPage())
+		ocrPages, ocrErr := ocrPDFPages(ctx, path, reader.NumPage())
 		if ocrErr != nil {
 			return nil, ocrErr
 		}
@@ -82,7 +89,7 @@ func extractPDFPages(path string) ([]string, error) {
 	return pages, nil
 }
 
-func ocrPDFPages(pdfPath string, pageCount int) ([]string, error) {
+func ocrPDFPages(ctx context.Context, pdfPath string, pageCount int) ([]string, error) {
 	if _, err := exec.LookPath("pdftoppm"); err != nil {
 		return nil, fmt.Errorf("image-only pdf requires pdftoppm and tesseract for OCR")
 	}
@@ -92,8 +99,11 @@ func ocrPDFPages(pdfPath string, pageCount int) ([]string, error) {
 	}
 	defer os.RemoveAll(tmp)
 	prefix := filepath.Join(tmp, "page")
-	cmd := exec.Command("pdftoppm", "-png", "-r", "200", pdfPath, prefix)
+	cmd := exec.CommandContext(ctx, "pdftoppm", "-png", "-r", "200", pdfPath, prefix)
 	if out, err := cmd.CombinedOutput(); err != nil {
+		if ctx.Err() != nil {
+			return nil, fmt.Errorf("document extraction timed out")
+		}
 		return nil, fmt.Errorf("pdftoppm failed: %s", strings.TrimSpace(string(out)))
 	}
 	pages := make([]string, 0, pageCount)
@@ -102,7 +112,7 @@ func ocrPDFPages(pdfPath string, pageCount int) ([]string, error) {
 		if _, err := os.Stat(img); err != nil {
 			img = fmt.Sprintf("%s-%02d.png", prefix, i)
 		}
-		text, ocrErr := ocrFile(img)
+		text, ocrErr := ocrFile(ctx, img)
 		if ocrErr != nil {
 			return nil, ocrErr
 		}
@@ -111,16 +121,19 @@ func ocrPDFPages(pdfPath string, pageCount int) ([]string, error) {
 	return pages, nil
 }
 
-func ocrFile(path string) (string, error) {
+func ocrFile(ctx context.Context, path string) (string, error) {
 	bin, err := exec.LookPath("tesseract")
 	if err != nil {
 		return "", fmt.Errorf("OCR adapter unavailable: install tesseract")
 	}
-	cmd := exec.Command(bin, path, "stdout", "--psm", "6")
+	cmd := exec.CommandContext(ctx, bin, path, "stdout", "--psm", "6")
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err := cmd.Output()
 	if err != nil {
+		if ctx.Err() != nil {
+			return "", fmt.Errorf("document extraction timed out")
+		}
 		return "", fmt.Errorf("tesseract failed: %s", strings.TrimSpace(stderr.String()))
 	}
 	return string(out), nil

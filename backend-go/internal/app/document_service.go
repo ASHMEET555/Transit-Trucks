@@ -278,7 +278,7 @@ func (a *App) handleRetryDocument(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to queue retry.", nil)
 		return
 	}
-	_, _ = a.db.Exec(ctx, `UPDATE extraction_jobs SET state = 'queued', last_error = '', updated_at = now() WHERE document_id = $1`, rec.ID)
+	_, _ = a.db.Exec(ctx, `UPDATE extraction_jobs SET state = 'queued', last_error = '', lease_until = NULL, updated_at = now() WHERE document_id = $1`, rec.ID)
 	updated, _ := a.loadDocument(ctx, rec.ID)
 	httpx.WriteJSON(w, http.StatusOK, updated)
 }
@@ -315,7 +315,11 @@ func (a *App) handleReviewDocument(w http.ResponseWriter, r *http.Request) {
 		var expected string
 		_ = a.db.QueryRow(r.Context(), `SELECT COALESCE(external_ref,'') FROM trip_commercials WHERE trip_id = $1`, *rec.TripID).Scan(&expected)
 		got := strings.TrimSpace(body.Fields["external_ref"].Value)
-		if expected != "" && got != "" && !strings.EqualFold(expected, got) {
+		if got == "" {
+			httpx.WriteError(w, r, http.StatusUnprocessableEntity, "MANUAL_REVIEW_REQUIRED", "Enter the load reference before accepting this delivery document.", nil)
+			return
+		}
+		if expected != "" && !strings.EqualFold(expected, got) {
 			httpx.WriteError(w, r, http.StatusConflict, "DOCUMENT_MISMATCH", "Load reference on the delivery document does not match the trip.", map[string]any{
 				"expected": expected,
 				"got":      got,
