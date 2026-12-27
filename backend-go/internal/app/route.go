@@ -98,14 +98,14 @@ func (a *App) ensureRouteBestEffort(origin, destination string) {
 // EnsureRoute returns the cached route for an (origin, destination) pair, or
 // computes it via OSRM and caches it. When OSRM is unreachable (or hubs lack
 // coordinates), it caches a straight-line 2-point route with
-// provider='approximate' so the UI can render it dashed. The second dispatch
-// of the same pair is always a cache hit with no OSRM call.
+// provider='approximate' so the UI can render it dashed. Later dispatches
+// retry OSRM for approximate entries.
 //
 // Returns cached=true when the row already existed.
 func EnsureRoute(ctx context.Context, tx pgx.Tx, origin, destination string) (bool, error) {
 	var n int
 	if err := tx.QueryRow(ctx,
-		`SELECT count(*) FROM route_geometries WHERE origin_id = $1 AND destination_id = $2`,
+		`SELECT count(*) FROM route_geometries WHERE origin_id = $1 AND destination_id = $2 AND provider = 'osrm'`,
 		origin, destination).Scan(&n); err != nil {
 		return false, err
 	}
@@ -120,7 +120,10 @@ func EnsureRoute(ctx context.Context, tx pgx.Tx, origin, destination string) (bo
 	_, err := tx.Exec(ctx,
 		`INSERT INTO route_geometries (origin_id, destination_id, polyline6, distance_m, duration_s, provider)
 		 VALUES ($1, $2, $3, $4, $5, $6)
-		 ON CONFLICT (origin_id, destination_id) DO NOTHING`,
+		 ON CONFLICT (origin_id, destination_id) DO UPDATE SET
+           polyline6 = EXCLUDED.polyline6, distance_m = EXCLUDED.distance_m,
+           duration_s = EXCLUDED.duration_s, provider = EXCLUDED.provider
+         WHERE route_geometries.provider = 'approximate' AND EXCLUDED.provider = 'osrm'`,
 		origin, destination, result.Polyline6, result.DistanceM, result.DurationS, result.Provider)
 	if err != nil {
 		return false, err

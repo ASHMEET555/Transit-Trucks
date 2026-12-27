@@ -179,7 +179,8 @@ func main() {
 				}
 				r := NewSimRoute(pts, tr.distanceM, tr.durationS, tr.provider)
 				routes[tr.vehicleReg] = &r
-				off := SeedOffset(cfg.Seed, tr.vehicleReg)
+				// Spread simulated trucks along their route to show shared corridors.
+				off := SeedOffset(cfg.Seed, tr.vehicleReg) / 500 * r.TotalM * 0.65
 				if off >= r.TotalM {
 					off = 0
 				}

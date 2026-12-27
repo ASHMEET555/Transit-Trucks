@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef } from "react"
 import L, { type Map as LeafletMap, type Polyline as LeafletPolyline } from "leaflet"
 import {
   CircleMarker,
@@ -12,7 +12,7 @@ import {
   useMap,
 } from "react-leaflet"
 import "leaflet/dist/leaflet.css"
-import { clusterMarkers, decodePolyline6 } from "@/lib/live/liveUtils.mjs"
+import { decodePolyline6 } from "@/lib/live/liveUtils.mjs"
 import type { LiveVehicle } from "@/lib/live/liveTypes"
 
 const TRUCK_SVG =
@@ -40,15 +40,6 @@ function truckIcon(vehicle: LiveVehicle, selected: boolean): L.DivIcon {
     html: marker,
     iconSize: selected ? [44, 44] : [36, 36],
     iconAnchor: selected ? [22, 22] : [18, 18],
-  })
-}
-
-function clusterIcon(count: number): L.DivIcon {
-  return L.divIcon({
-    className: "",
-    html: `<div class="truck-cluster" role="img" aria-label="${count} trucks grouped">${count}</div>`,
-    iconSize: [36, 36],
-    iconAnchor: [18, 18],
   })
 }
 
@@ -122,7 +113,7 @@ function FitController({ points, focusKey }: { points: Array<[number, number]>; 
   return null
 }
 
-function ClusteredMarkers({
+function TruckMarkers({
   vehicles,
   selectedReg,
   onSelect,
@@ -131,66 +122,23 @@ function ClusteredMarkers({
   selectedReg: string | null
   onSelect: (reg: string | null) => void
 }) {
-  const map = useMap()
-  const [zoomTick, setZoomTick] = useState(0)
-  useEffect(() => {
-    const bump = () => setZoomTick((t) => t + 1)
-    map.on("zoomend moveend", bump)
-    return () => {
-      map.off("zoomend moveend", bump)
-    }
-  }, [map])
-
-  const clusters = useMemo(() => {
-    const positioned = vehicles.filter((v) => v.latitude != null && v.longitude != null)
-    const project = (lat: number, lon: number) => {
-      const p = map.latLngToContainerPoint([lat, lon])
-      return { x: p.x, y: p.y }
-    }
-    const nodes = positioned.map((v) => ({ vehicle_reg: v.vehicle_reg, latitude: v.latitude as number, longitude: v.longitude as number }))
-    const selected = nodes.filter((v) => v.vehicle_reg === selectedReg)
-    return [
-      ...clusterMarkers(
-      nodes.filter((v) => v.vehicle_reg !== selectedReg),
-      project,
-      40,
-      ),
-      ...clusterMarkers(selected, project, 40),
-    ]
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, vehicles, selectedReg, zoomTick])
-
-  const byReg = useMemo(() => new Map(vehicles.map((v) => [v.vehicle_reg, v])), [vehicles])
-
-  return (
-    <>
-      {clusters.map((c) =>
-        c.members.length === 1 ? (
-          <Marker
-            key={c.key}
-            position={[c.lat, c.lon]}
-            icon={truckIcon(byReg.get(c.key) as LiveVehicle, c.key === selectedReg)}
-            zIndexOffset={c.key === selectedReg ? 1000 : 0}
-            eventHandlers={{ click: () => onSelect(c.key === selectedReg ? null : c.key) }}
-            title={(byReg.get(c.key) as LiveVehicle).vehicle_reg}
-            keyboard
-          >
-            <Tooltip direction="top" offset={[0, -12]}>
-              {(byReg.get(c.key) as LiveVehicle).vehicle_reg}
-            </Tooltip>
-          </Marker>
-        ) : (
-          <Marker key={`cluster-${c.key}`} position={[c.lat, c.lon]} icon={clusterIcon(c.members.length)}
-            title={`Zoom to ${c.members.length} trucks`}
-            eventHandlers={{ click: () => map.setView([c.lat, c.lon], map.getZoom() + 2) }}>
-            <Tooltip direction="top" offset={[0, -12]}>
-              {c.members.map((m) => m.vehicle_reg).join(", ")}
-            </Tooltip>
-          </Marker>
-        ),
-      )}
-    </>
-  )
+  return vehicles.map((vehicle) => {
+    if (vehicle.latitude == null || vehicle.longitude == null) return null
+    const selected = vehicle.vehicle_reg === selectedReg
+    return (
+      <Marker
+        key={vehicle.vehicle_reg}
+        position={[vehicle.latitude, vehicle.longitude]}
+        icon={truckIcon(vehicle, selected)}
+        zIndexOffset={selected ? 1000 : 0}
+        eventHandlers={{ click: () => onSelect(selected ? null : vehicle.vehicle_reg) }}
+        title={vehicle.vehicle_reg}
+        keyboard
+      >
+        <Tooltip direction="top" offset={[0, -12]}>{vehicle.vehicle_reg}</Tooltip>
+      </Marker>
+    )
+  })
 }
 
 export type LiveTrucksMapProps = {
@@ -295,7 +243,7 @@ export function LiveTrucksMapInner({ vehicles, selectedReg, focusKey, onSelect, 
           </CircleMarker>
         ))}
 
-        <ClusteredMarkers vehicles={vehicles} selectedReg={selectedReg} onSelect={onSelect} />
+        <TruckMarkers vehicles={vehicles} selectedReg={selectedReg} onSelect={onSelect} />
       </MapContainer>
 
       <ul className="sr-only" aria-label="Map markers as a list">
