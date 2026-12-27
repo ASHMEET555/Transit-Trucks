@@ -28,7 +28,7 @@ export function TripProgressCard({ vehicle }: { vehicle: LiveVehicle | null }) {
 
   return (
     <section aria-label={`Trip ${vehicle.trip_id}`} className="rounded-3xl bg-primary p-5 text-primary-foreground">
-      <p className="text-xs uppercase tracking-widest opacity-60">Trip {vehicle.trip_id}</p>
+      <p className="text-xs uppercase tracking-widest text-primary-foreground/90">Trip {vehicle.trip_id}</p>
       <p className="mt-2 font-serif text-2xl italic leading-snug">
         {vehicle.origin.name}
       </p>
@@ -63,10 +63,10 @@ export function TripProgressCard({ vehicle }: { vehicle: LiveVehicle | null }) {
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
-        <div><dt className="text-xs opacity-75">Speed</dt><dd>{vehicle.speed_kmh == null ? "—" : `${Math.round(vehicle.speed_kmh)} km/h`}</dd></div>
-        <div><dt className="text-xs opacity-75">Fuel</dt><dd>{vehicle.fuel_pct == null ? "—" : `${Math.round(vehicle.fuel_pct)}%`}</dd></div>
-        <div><dt className="text-xs opacity-75">Remaining</dt><dd>{vehicle.miles_remaining == null ? "—" : `${Math.round(vehicle.miles_remaining)} mi`}</dd></div>
-        {vehicle.reefer_temp_c != null && <div><dt className="text-xs opacity-75">Trailer temperature</dt><dd>{vehicle.reefer_temp_c.toFixed(1)} °C</dd></div>}
+        <div><dt className="text-xs text-primary-foreground/90">Speed</dt><dd>{vehicle.speed_kmh == null ? "—" : `${Math.round(vehicle.speed_kmh)} km/h`}</dd></div>
+        <div><dt className="text-xs text-primary-foreground/90">Fuel</dt><dd>{vehicle.fuel_pct == null ? "—" : `${Math.round(vehicle.fuel_pct)}%`}</dd></div>
+        <div><dt className="text-xs text-primary-foreground/90">Remaining</dt><dd>{vehicle.miles_remaining == null ? "—" : `${Math.round(vehicle.miles_remaining)} mi`}</dd></div>
+        {vehicle.reefer_temp_c != null && <div><dt className="text-xs text-primary-foreground/90">Trailer temperature</dt><dd>{vehicle.reefer_temp_c.toFixed(1)} °C</dd></div>}
       </dl>
 
       <p className="mt-3 text-sm opacity-80">

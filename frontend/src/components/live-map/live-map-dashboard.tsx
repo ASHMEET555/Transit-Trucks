@@ -179,59 +179,61 @@ export function LiveMapDashboard({ userRole }: { userRole?: string }) {
                 }}><Clipboard className="size-4" /> Copy brief</button>
               <span className="ml-2 text-xs text-muted-foreground" role="status">{copyStatus}</span>
             </section>
-            <section aria-label="Exception assistant" className="rounded-xl border border-border bg-background p-3">
-              <h3 className="text-sm font-semibold">Exception assistant</h3>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Read-only summary from the assigned trip, route, rule, and actual position timestamp. Rules stay available as the fallback.
-              </p>
-              {assistantError && <p className="mt-2 text-sm text-muted-foreground" role="status">{assistantError}</p>}
-              {assistant && (
-                <div className="mt-2 space-y-2 text-sm">
-                  {assistant.stale_data && (
-                    <p className="rounded-lg bg-muted px-2 py-1 text-xs font-medium" role="status">
-                      Stale or missing GPS · freshness {assistant.freshness}
-                      {assistant.recorded_at ? ` · recorded ${assistant.recorded_at}` : " · no position timestamp"}
-                    </p>
-                  )}
-                  <p>{assistant.summary}</p>
-                  <p><span className="font-medium">Proposed next action:</span> {assistant.proposed_next_action}</p>
-                  <p className="text-xs text-muted-foreground">Uncertainty: {assistant.uncertainty} · source {assistant.source}</p>
-                  <ul className="space-y-1 text-xs text-muted-foreground">
-                    {assistant.evidence.map((item) => (
-                      <li key={`${item.kind}-${item.field}-${item.claim}`}>{item.claim}</li>
-                    ))}
-                  </ul>
-                  {assistant.draft_issues.length > 0 && (
-                    <ul className="space-y-1 text-xs text-destructive">
-                      {assistant.draft_issues.map((issue) => <li key={issue}>{issue}</li>)}
+            <details className="rounded-xl border border-border bg-background p-3">
+              <summary className="cursor-pointer text-sm font-semibold">Exception assistant</summary>
+              <section aria-label="Exception assistant" className="mt-2">
+                <p className="text-xs text-muted-foreground">
+                  Read-only summary from the assigned trip, route, rule, and actual position timestamp. Rules stay available as the fallback.
+                </p>
+                {assistantError && <p className="mt-2 text-sm text-muted-foreground" role="status">{assistantError}</p>}
+                {assistant && (
+                  <div className="mt-2 space-y-2 text-sm">
+                    {assistant.stale_data && (
+                      <p className="rounded-lg bg-muted px-2 py-1 text-xs font-medium" role="status">
+                        Stale or missing GPS · freshness {assistant.freshness}
+                        {assistant.recorded_at ? ` · recorded ${assistant.recorded_at}` : " · no position timestamp"}
+                      </p>
+                    )}
+                    <p>{assistant.summary}</p>
+                    <p><span className="font-medium">Proposed next action:</span> {assistant.proposed_next_action}</p>
+                    <p className="text-xs text-muted-foreground">Uncertainty: {assistant.uncertainty} · source {assistant.source}</p>
+                    <ul className="space-y-1 text-xs text-muted-foreground">
+                      {assistant.evidence.map((item) => (
+                        <li key={`${item.kind}-${item.field}-${item.claim}`}>{item.claim}</li>
+                      ))}
                     </ul>
-                  )}
-                  <p className="text-xs">{assistant.draft_message}</p>
-                  {canApprove && (
-                    <div className="space-y-2 border-t border-border pt-2">
-                      <label className="flex items-center gap-2 text-xs">
-                        <input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} />
-                        I reviewed the evidence. External message, reroute, and reassignment still need this approval.
-                      </label>
-                      <div className="flex flex-wrap gap-2">
-                        {assistant.gated_actions.map((action) => (
-                          <button
-                            key={action.id}
-                            type="button"
-                            disabled={!reviewed}
-                            onClick={() => void approveAction(action.id)}
-                            className="rounded-lg border border-border px-2 py-1 text-xs disabled:opacity-50"
-                          >
-                            Approve {action.label}
-                          </button>
-                        ))}
+                    {assistant.draft_issues.length > 0 && (
+                      <ul className="space-y-1 text-xs text-destructive">
+                        {assistant.draft_issues.map((issue) => <li key={issue}>{issue}</li>)}
+                      </ul>
+                    )}
+                    <p className="text-xs">{assistant.draft_message}</p>
+                    {canApprove && (
+                      <div className="space-y-2 border-t border-border pt-2">
+                        <label className="flex items-center gap-2 text-xs">
+                          <input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} />
+                          I reviewed the evidence. External message, reroute, and reassignment still need this approval.
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          {assistant.gated_actions.map((action) => (
+                            <button
+                              key={action.id}
+                              type="button"
+                              disabled={!reviewed}
+                              onClick={() => void approveAction(action.id)}
+                              className="rounded-lg border border-border px-2 py-1 text-xs disabled:opacity-50"
+                            >
+                              Approve {action.label}
+                            </button>
+                          ))}
+                        </div>
+                        {actionStatus && <p className="text-xs text-muted-foreground" role="status">{actionStatus}</p>}
                       </div>
-                      {actionStatus && <p className="text-xs text-muted-foreground" role="status">{actionStatus}</p>}
-                    </div>
-                  )}
-                </div>
-              )}
-            </section>
+                    )}
+                  </div>
+                )}
+              </section>
+            </details>
           </div>}
         </section>
         <section aria-label="Fleet map" className="relative isolate h-[510px] overflow-hidden rounded-2xl border border-border bg-muted lg:h-[630px]">

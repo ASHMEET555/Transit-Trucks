@@ -1,7 +1,7 @@
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
-import L, { type Map as LeafletMap } from "leaflet"
+import { useEffect, useMemo, useRef, useState } from "react"
+import L, { type Map as LeafletMap, type Polyline as LeafletPolyline } from "leaflet"
 import {
   CircleMarker,
   MapContainer,
@@ -50,6 +50,42 @@ function clusterIcon(count: number): L.DivIcon {
     iconSize: [36, 36],
     iconAnchor: [18, 18],
   })
+}
+
+function RoutePolyline({ route }: { route: PlottedRoute }) {
+  const ref = useRef<LeafletPolyline | null>(null)
+  const className = `route-line${route.selected ? " route-line--active" : " route-line--dim"}`
+
+  useEffect(() => {
+    let cancelled = false
+    const apply = () => {
+      const path = ref.current?.getElement()
+      if (!path) {
+        if (!cancelled) requestAnimationFrame(apply)
+        return
+      }
+      path.classList.remove("route-line", "route-line--active", "route-line--dim")
+      path.classList.add("route-line", route.selected ? "route-line--active" : "route-line--dim")
+    }
+    apply()
+    return () => {
+      cancelled = true
+    }
+  }, [route.selected, route.reg, route.points])
+
+  return (
+    <Polyline
+      ref={ref}
+      positions={route.points}
+      pathOptions={{
+        className,
+        weight: route.selected ? 5 : 3,
+        lineCap: "round",
+        dashArray: route.provider === "approximate" ? "6 6" : undefined,
+      }}
+      interactive={false}
+    />
+  )
 }
 
 function prefersReducedMotion(): boolean {
@@ -237,18 +273,8 @@ export function LiveTrucksMapInner({ vehicles, selectedReg, focusKey, onSelect, 
         />
         <FitController points={fitPoints} focusKey={focusKey} />
 
-        {showRoutes && routes.map((r) => (
-          <Polyline
-            key={`route-${r.reg}`}
-            positions={r.points}
-            pathOptions={{
-              className: `route-line${r.selected ? " route-line--active" : " route-line--dim"}`,
-              weight: r.selected ? 5 : 3,
-              lineCap: "round",
-              dashArray: r.provider === "approximate" ? "6 6" : undefined,
-            }}
-            interactive={false}
-          />
+        {showRoutes && routes.map((route) => (
+          <RoutePolyline key={`route-${route.reg}`} route={route} />
         ))}
 
         {hubDots.map((h) => (

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { useParams } from "next/navigation"
+import { CustomerTrackMap } from "@/components/map/CustomerTrackMap"
 import { ApiError, apiRequest } from "@/lib/api"
 
 type TrackPayload = {
@@ -56,7 +57,8 @@ export default function PublicTrackPage() {
           <p>Stage: {data.trip_stage}</p>
           <p className="text-sm text-muted-foreground">Visibility: {data.visibility === "completed" ? "Completed trip. Last allowed position only." : "Active trip."}</p>
           {data.position ? (
-            <div className="text-sm">
+            <div className="space-y-3 text-sm">
+              <CustomerTrackMap latitude={data.position.latitude} longitude={data.position.longitude} />
               <p>Position: {data.position.latitude.toFixed(5)}, {data.position.longitude.toFixed(5)}</p>
               <p>Source: {sourceLabel(data.position.source)}</p>
               <p>Recorded: {data.position.recorded_at}</p>
