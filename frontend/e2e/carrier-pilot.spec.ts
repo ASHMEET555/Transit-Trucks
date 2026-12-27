@@ -124,6 +124,11 @@ test.describe("Carrier pilot release", () => {
     await expect(publicPage.getByText(/Stage: Dispatched/)).toBeVisible()
     await expect(publicPage.getByText(seeded.license)).toHaveCount(0)
     await expect(publicPage.getByText("555-0144")).toHaveCount(0)
+    if (await publicPage.getByText(/Position:/).count()) {
+      await expect(publicPage.locator(".leaflet-container")).toBeVisible({ timeout: 15000 })
+    } else {
+      await expect(publicPage.getByText("Position unavailable.")).toBeVisible()
+    }
     const publicApi = await publicPage.request.get(`${API}/public/track/${token}`)
     expect(publicApi.ok()).toBeTruthy()
     const payload = await publicApi.json()

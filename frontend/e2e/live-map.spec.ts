@@ -5,6 +5,11 @@ import { randomUUID } from "node:crypto"
 
 const API = process.env.E2E_API_URL || "http://localhost:8000/api/v1"
 const DB_CONTAINER = process.env.E2E_DB_CONTAINER || "transit-trucks-postgres-1"
+const SIM_CONTAINER = process.env.E2E_SIM_CONTAINER || ""
+
+function isolatedRecordedAt(offsetMs = 40000) {
+  return new Date(Date.now() + offsetMs).toISOString()
+}
 
 // Nine-point road-style fixture polyline (same shape as the backend fixture).
 const FIXTURE_POLYLINE =
@@ -96,6 +101,13 @@ test.describe("Live map: simulated trucks on road routes", () => {
 
   test.beforeAll(async ({ browser, request }) => {
     if (!creds.email || !creds.password) throw new Error("Missing E2E FM credentials")
+    if (SIM_CONTAINER) {
+      try {
+        execSync(`docker pause ${SIM_CONTAINER}`, { stdio: "pipe" })
+      } catch {
+        // Simulator isolation is best-effort; fixture timestamps still win for about a minute.
+      }
+    }
     // API-only fixture: no UI, so it works while the dev server is still warming up.
     let loginRes = await request.post(`${API}/auth/login`, {
       data: { email: creds.email, password: creds.password },
@@ -154,8 +166,8 @@ test.describe("Live map: simulated trucks on road routes", () => {
           longitude: i === 0 ? -87.6298 : -104.0,
           heading_deg: 250,
           speed_kmh: 60,
-          recorded_at: new Date().toISOString(),
-          source: "simulator",
+          recorded_at: isolatedRecordedAt(35000),
+          source: "manual",
         })
       }
       // One UI login for the whole file: tests reuse this session.
@@ -179,40 +191,76 @@ test.describe("Live map: simulated trucks on road routes", () => {
       }
     } finally {
       await sharedCtx?.close()
+      if (SIM_CONTAINER) {
+        try {
+          execSync(`docker unpause ${SIM_CONTAINER}`, { stdio: "pipe" })
+        } catch {
+          // Leave the container as-is if unpause is unavailable.
+        }
+      }
     }
   })
 
-  test("overview: a marker moves between snapshots 5 seconds apart", async () => {
+  async function waitForLivePoint(page: Page, reg: string, latitude: number, longitude: number) {
+    await expect.poll(async () => {
+      const live = await api(page, "GET", "/live/vehicles")
+      const vehicle = (live.items as { vehicle_reg: string; latitude: number | null; longitude: number | null }[])
+        .find((item) => item.vehicle_reg === reg)
+      if (!vehicle || vehicle.latitude == null || vehicle.longitude == null) return false
+      return Math.abs(vehicle.latitude - latitude) < 0.01 && Math.abs(vehicle.longitude - longitude) < 0.01
+    }, { timeout: 15000 }).toBeTruthy()
+  }
+
+  test("overview: a marker moves between two deterministic snapshots", async () => {
     const page = await sharedCtx.newPage()
+    await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto("/live-map")
     await page.getByRole("searchbox", { name: "Search dispatched trucks" }).fill(regs[0])
     const marker = page.getByRole("img", { name: `Truck ${regs[0]}`, exact: true })
     await expect(marker).toBeVisible({ timeout: 15000 })
-    await page.waitForTimeout(900)
+    await page.getByRole("button", { name: "Zoom in" }).click()
+    await page.getByRole("button", { name: "Zoom in" }).click()
+    await page.waitForTimeout(400)
+
+    const first = { latitude: 41.2, longitude: -96.4 }
+    await api(page, "POST", "/telemetry/positions", {
+      vehicle_reg: regs[0],
+      latitude: first.latitude,
+      longitude: first.longitude,
+      heading_deg: 250,
+      speed_kmh: 60,
+      recorded_at: isolatedRecordedAt(42000),
+      source: "manual",
+    })
+    await waitForLivePoint(page, regs[0], first.latitude, first.longitude)
+    await expect(page.locator(".leaflet-container")).toBeVisible()
+    await expect(marker).toBeVisible({ timeout: 10000 })
     const box0 = await marker.boundingBox()
     expect(box0).not.toBeNull()
 
+    const second = { latitude: 39.4, longitude: -101.8 }
     await api(page, "POST", "/telemetry/positions", {
       vehicle_reg: regs[0],
-      latitude: 40.5,
-      longitude: -92.0,
+      latitude: second.latitude,
+      longitude: second.longitude,
       heading_deg: 250,
       speed_kmh: 60,
-      recorded_at: new Date().toISOString(),
-      source: "simulator",
+      recorded_at: isolatedRecordedAt(48000),
+      source: "manual",
     })
-    await page.waitForTimeout(5000)
-    const box1 = await marker.boundingBox()
-    expect(box1).not.toBeNull()
-    expect(
-      Math.abs(box1!.x - box0!.x) + Math.abs(box1!.y - box0!.y),
-      "marker did not move between snapshots",
-    ).toBeGreaterThan(2)
+    await waitForLivePoint(page, regs[0], second.latitude, second.longitude)
+    await expect(marker).toBeVisible({ timeout: 10000 })
+    await expect.poll(async () => {
+      const box1 = await marker.boundingBox()
+      if (!box1 || !box0) return 0
+      return Math.abs(box1.x - box0.x) + Math.abs(box1.y - box0.y)
+    }, { timeout: 10000 }).toBeGreaterThan(2)
     await page.close()
   })
 
   test("road geometry renders and selecting a truck opens the dispatch brief", async () => {
     const page = await sharedCtx.newPage()
+    await page.setViewportSize({ width: 1440, height: 900 })
     const live = await api(page, "GET", "/live/vehicles")
     const ours = (live.items as any[]).filter((v) => regs.includes(v.vehicle_reg))
     expect(ours.length).toBe(2)
@@ -222,16 +270,23 @@ test.describe("Live map: simulated trucks on road routes", () => {
     }
 
     await page.goto("/live-map")
-    await expect(page.locator("path.route-line").first()).toBeAttached({ timeout: 10000 })
-
+    await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 15000 })
+    await page.getByRole("searchbox", { name: "Search dispatched trucks" }).fill(regs[1])
     await page.getByRole("button", { name: new RegExp(`^${regs[1]}`) }).click()
     await expect(page.getByLabel(/Trip \d+/)).toContainText(regs[1])
     await expect(page.getByRole("heading", { name: "Dispatch brief" })).toBeVisible()
+    const activeRoute = page.locator("path.route-line--active").first()
+    await expect(activeRoute).toBeAttached({ timeout: 15000 })
+    await expect.poll(async () => activeRoute.evaluate((node) => {
+      const box = node.getBoundingClientRect()
+      return box.width + box.height
+    })).toBeGreaterThan(2)
+
     const routes = page.getByRole("switch", { name: "Show routes" })
     await routes.click()
     await expect(page.locator("path.route-line")).toHaveCount(0)
     await routes.click()
-    await expect(page.locator("path.route-line").first()).toBeAttached()
+    await expect(page.locator("path.route-line--active").first()).toBeAttached()
     await page.close()
   })
 
