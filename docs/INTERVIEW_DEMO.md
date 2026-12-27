@@ -11,7 +11,7 @@
 1. **Landing and live dashboard.** Open the site and sign in as Fleet Manager. Point to the KPIs backed by Go. Open the trip board and show the draft, dispatched and completed states.
 2. **Dispatch.** Create a draft using available equipment and a licensed driver. Explain how the suggestion ranks eligible assignments. Dispatch it, then open Live freight map. If routing is slow or the live feed is still starting, use one of the seeded active trips already on the map.
 3. **Visibility.** Search by registration, select a truck and explain the route line, freshness, route progress and telemetry. Pause and resume the feed. A dashed line marks approximate geometry. An ETA is a point-in-time estimate and uses the route progress and reported speed.
-4. **Exception review.** Turn on **Needs review only** and select demo truck `VH-1002`, which starts at 12% simulated fuel. Copy its dispatch brief. A brief can also ask the dispatcher to verify a GPS gap, check reefer telemetry, or confirm a detour. Show the observation and suggested action together.
+4. **Exception review.** Turn on **Needs review only** and select demo truck `VH-1002`, which starts at 12% simulated fuel. Copy its dispatch brief. Open the exception assistant and show the evidence list, timestamp, and proposed next action. Message, reroute, and reassignment stay disabled until the operator confirms review, and the prototype records approval without sending anything. A brief can also ask the dispatcher to verify a GPS gap, check reefer telemetry, or confirm a detour.
 5. **Closeout and controls.** Show a completed trip, its fuel or expense record, maintenance history, and a report. Use the Admin account separately to show audited actions and account controls.
 
 ## What I built
@@ -23,7 +23,7 @@
 | Telemetry | The simulator posts explicitly labeled reports. The API joins dispatched trips to a cached route and the latest position since dispatch, so reports from a previous run are excluded. The browser polls telemetry and uses WebSockets for operational changes. |
 | Routing and arrival | OSRM supplies cached geometry when available. TransitOps projects a position onto that geometry. It falls back to dashed approximate routes, and compares fresh ETA against a route baseline when it has OSRM duration. Customer-promised delivery windows are future data. |
 | Reporting and audit | Cost and activity views draw from Go and PostgreSQL. Reports and export paths support business review. Role-based authorization and audit records support accountability. |
-| Exception workflow | The filter and brief use telemetry freshness, operational status, and named backend rules. The current draft is deterministic and stays under the operator's control. |
+| Exception workflow | The filter and brief use telemetry freshness, operational status, and named backend rules. The exception assistant returns structured evidence from those same facts. The draft stays under the operator's control. |
 
 The dashboard previously rendered a static preview. Compose targeted a legacy Python service. The map substituted sample vehicles when Go returned an empty response. The refined workflow uses the Go API, exposes empty and interrupted states, and uses distinguishable freshness and operating-status fields.
 
@@ -33,7 +33,8 @@ The dashboard previously rendered a static preview. Compose targeted a legacy Py
 - The live-map browser suite covered movement from a new telemetry report, selecting a trip, route overlays, and desktop and mobile accessibility. A separate run verified the seeded low-fuel truck and brief copying through the Compose gateway.
 - The Admin walkthrough created and deactivated an account using Go and verified that sign-out invalidated the session.
 - PostgreSQL integration covered operational CRUD, audit, role scope and WebSocket delivery. The 10,000-trip dashboard benchmark exceeded its concurrent target once during parallel verification and passed in a dedicated rerun. Treat this as local evidence and benchmark the intended host before making a capacity claim.
-- The client directory is still a standalone UI prototype. The demo plan uses the operational workflows backed by Go.
+- The client directory lists, creates, edits and deactivates PostgreSQL-backed records through the Go API. Ledger fields are metadata and do not post accounting entries.
+- Browser regression specs cover the trip lifecycle, assignment suggestions beyond the first reference-data page, populated reports, account activation, and role boundaries. Hosted HTTPS checks are documented separately from the local Docker demo.
 
 ## How Trucking with AI overlaps
 

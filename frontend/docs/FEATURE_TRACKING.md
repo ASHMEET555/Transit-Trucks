@@ -3,7 +3,7 @@
 Every frontend addition that needs a backend field, endpoint, or migration.
 Single source for the backend build. Update with each change.
 
-## Status: frontend-built, backend-pending
+## Status: client directory is backed by Go and PostgreSQL; remaining items below are still pending unless noted
 
 ### B2.1 Destination coordinates (migration 000006)
 - `destinations.latitude` DOUBLE NULL [-90,90], `longitude` DOUBLE NULL [-180,180].
@@ -35,15 +35,19 @@ Single source for the backend build. Update with each change.
   Detail drawer shows photo, doc links, owner/RTO/fuel/policy fields, and expiry
   dates with expired / expiring-soon (30d) highlight. See B2.10 for upload decision.
 
-### B2.5 Clients (new resource)
-- CRUD `/api/v1/clients`: name, code (unique), type enum
-  (Customer|Consignee|Consignor|Consignor & Consignee), address, city, state,
-  pin_code, email, mobile, gst_number, pan_entity, pan, branches, ledger_id,
-  tds_master, client_to, business_verticals[], point_based_cn bool,
-  default_branch bool, custom_fields JSONB.
-- Ledger modal: ledger name/code, under_group, tally_account, opening_balance,
-  opening_balance_date, credit_days, credit_limit, branches, bank_accounts[].
-- Needed by: Clients page, add-client form, trip create (client link, optional).
+### B2.5 Clients (implemented)
+- CRUD `/api/v1/clients` plus deactivate/activate. Fields: name, code (unique), type,
+  address, city, state, pin, email, mobile, gst, pan_entity, pan, branches, ledger,
+  tds, client_to, business_verticals, point_based_cn, default_branch, custom_fields.
+- Contact records live in `client_contacts`. Creating a client with email or mobile
+  stores a primary contact.
+- Ledger modal fields are stored as JSON metadata (`ledgers`). Opening balances,
+  credit terms, tally accounts and bank accounts are not posted to expenses.
+- Authorization: Admin and Fleet Manager only.
+
+### B2.5b Exception assistant (prototype)
+- `GET /api/v1/live/vehicles/{vehicle_reg}/exception-brief` returns structured evidence, a proposed next action, uncertainty, and a stale-data flag from the live trip report.
+- Rule notes remain the fallback. `POST .../exception-actions` requires operator approval and does not send a message, reroute, or reassignment.
 
 ### B2.6 Users admin (Admin only)
 - GET /api/v1/users (paginated), POST /api/v1/users (create: name, email,

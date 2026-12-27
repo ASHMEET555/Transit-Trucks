@@ -20,7 +20,7 @@ Run these commands from the repository root using Docker Compose. Use a fresh de
 
 Readiness is available at [the gateway health endpoint](http://localhost:8080/readyz). Compose applies PostgreSQL migrations before Go starts. Caddy proxies browser requests and WebSocket upgrades to the same API origin.
 
-For a hosted demo, use an isolated database and run the seed command during setup with the seeded password set and `ENV=local` for that command only. Run the application with `TRANSITOPS_ENV=production`, the public HTTPS URL in `PUBLIC_ORIGIN`, and fresh `SESSION_SECRET`, `METRICS_TOKEN`, and `JOB_SECRET` values. Set `COOKIE_DOMAIN` to the demo hostname. Configure `CADDY_SITE` and `GATEWAY_BIND` as shown in the example, or terminate TLS with your hosting provider and forward traffic to Caddy. Keep the database and Go/Next.js ports private. Limit access to invited demo users.
+For a hosted demo, use an isolated database and run the seed command during setup with the seeded password set and `ENV=local` for that command only. Run the application with `TRANSITOPS_ENV=production`, the public HTTPS URL in `PUBLIC_ORIGIN`, and fresh `SESSION_SECRET`, `METRICS_TOKEN`, and `JOB_SECRET` values. Set `COOKIE_DOMAIN` to the demo hostname. Configure `CADDY_SITE` and `GATEWAY_BIND` as shown in the example, or terminate TLS with your hosting provider and forward traffic to Caddy. Keep the database and Go/Next.js ports private. Limit access to invited demo users. Staging steps, the isolated Compose project, and the hosted smoke script are in [Staging deployment](docs/STAGING_DEPLOY.md).
 
 ## Workflows
 
@@ -31,8 +31,12 @@ For a hosted demo, use an isolated database and run the seed command during setu
 | Exceptions | Fuel, temperature, speed, driving-time and route signals with a reviewable dispatch brief |
 | Registry and compliance | Vehicles, drivers, licensing, maintenance orders and availability |
 | Finance and reporting | Trip expenses, dashboard KPIs, analytics and report exports |
+| Document intake | Rate confirmation upload, extraction review, and a linked draft trip |
+| Delivery paperwork | Assigned-driver BOL/POD upload and dispatch review before billing |
+| Invoicing | Draft, issue, PDF packet, and manual payment recording |
+| Driver settlements | Pay rules, period preview, approval, and statement CSV |
 | Administration | Account creation and activation, notifications and audit history |
 
-The demo uses a simulator and a rules-based dispatch brief. The client-directory screen is a standalone prototype. ELD/device intake, customer tracking links, document ingestion and model-driven agents are extension points.
+The demo uses a simulator and a rules-based dispatch brief. The live map also shows a read-only exception assistant that cites the trip, route, rule, and position timestamp, flags stale GPS, and keeps message, reroute, and reassignment behind operator approval. The client directory is stored in PostgreSQL and served by the Go API. Ledger fields on a client are directory metadata only; they do not post balances or expenses. ELD/device intake, customer tracking links, broker covering, factoring and a hosted model provider are extension points. The five-minute carrier launch path is in [Launch demo](docs/LAUNCH_DEMO.md).
 
 See [Interview walkthrough](docs/INTERVIEW_DEMO.md) for a demo script, architecture notes, product comparison and AI roadmap. See [Simulator](backend-go/docs/SIMULATOR.md), [OSRM](backend-go/docs/OSRM.md), and the [API contract](api/openapi.yaml) for implementation details.
