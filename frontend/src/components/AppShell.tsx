@@ -9,6 +9,7 @@ import { COMPANIES, WORKSPACES } from "@/config/workspaces"
 import { apiRequest, extractItems } from "@/lib/api"
 import { memoryGet } from "@/lib/memoryStore"
 import { Bell, Search } from "lucide-react"
+import { loginHref, safeNextPath } from "@/lib/safeNext"
 
 const AVATAR_EMOJI = ["🚚", "🛻", "🚛", "🧭", "📦", "🛣️", "⛽", "🧰"]
 
@@ -51,16 +52,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isLoaded) return
     if (!isPublicPage && !isAuthenticated) {
-      router.replace(pathname === "/live-map" ? "/login?next=live-map" : "/login")
+      router.replace(loginHref(pathname || "/dashboard"))
     }
     if (isAuthPage && isAuthenticated) {
-      if (new URLSearchParams(window.location.search).get("next") === "live-map") {
-        router.replace("/live-map")
-      } else if (currentProfile?.role === "Driver") {
-        router.replace("/trips")
-      } else {
-        router.replace("/dashboard")
-      }
+      const fallback = currentProfile?.role === "Driver" ? "/trips" : "/dashboard"
+      router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next"), fallback))
     }
   }, [isAuthenticated, isLoaded, isPublicPage, isAuthPage, currentProfile, pathname, router])
 

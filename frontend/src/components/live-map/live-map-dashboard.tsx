@@ -1,15 +1,33 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import type { Map as LeafletMap } from "leaflet"
 import { Activity, AlertTriangle, Clipboard, Search, Truck } from "lucide-react"
 import { LiveTrucksMap } from "@/components/map/LiveTrucksMap"
 import { TripProgressCard } from "@/components/live/TripProgressCard"
+import { ApiError, apiRequest } from "@/lib/api"
 import { dispatchBrief } from "@/lib/live/dispatchBrief"
 import { useLiveVehicles } from "@/lib/live/useLiveVehicles"
 import { MapControls } from "./map-controls"
 import { StatPills } from "./stat-pills"
+
+type ExceptionBrief = {
+  vehicle_reg: string
+  trip_id: number
+  source: string
+  summary: string
+  proposed_next_action: string
+  uncertainty: string
+  stale_data: boolean
+  freshness: string
+  recorded_at: string | null
+  evidence: { kind: string; field: string; value: unknown; claim: string }[]
+  draft_message: string
+  rules_fallback: string[]
+  gated_actions: { id: string; label: string; requires_approval: boolean; executed: boolean }[]
+  draft_issues: string[]
+}
 
 export function LiveMapDashboard({ userRole }: { userRole?: string }) {
   const [paused, setPaused] = useState(false)
@@ -20,6 +38,10 @@ export function LiveMapDashboard({ userRole }: { userRole?: string }) {
   const [focusRevision, setFocusRevision] = useState(0)
   const [map, setMap] = useState<LeafletMap | null>(null)
   const [copyStatus, setCopyStatus] = useState("")
+  const [assistant, setAssistant] = useState<ExceptionBrief | null>(null)
+  const [assistantError, setAssistantError] = useState<string | null>(null)
+  const [reviewed, setReviewed] = useState(false)
+  const [actionStatus, setActionStatus] = useState("")
   const { vehicles, lastSyncAt, loading, error, refetch } = useLiveVehicles({ enabled: !paused })
   const needsReview = (v: (typeof vehicles)[number]) =>
     v.freshness !== "fresh" || v.alerts.length > 0 || ["delayed", "off_route", "breakdown"].includes(v.status)
@@ -39,6 +61,46 @@ export function LiveMapDashboard({ userRole }: { userRole?: string }) {
   function select(reg: string | null) {
     setSelectedReg(reg)
     setCopyStatus("")
+    setReviewed(false)
+    setActionStatus("")
+  }
+
+  useEffect(() => {
+    if (!selectedReg) {
+      setAssistant(null)
+      setAssistantError(null)
+      return
+    }
+    let cancelled = false
+    setAssistantError(null)
+    apiRequest<ExceptionBrief>(`/live/vehicles/${encodeURIComponent(selectedReg)}/exception-brief`)
+      .then((brief) => {
+        if (!cancelled) setAssistant(brief)
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        setAssistant(null)
+        setAssistantError(err instanceof ApiError ? err.detail : "Exception assistant unavailable. Using the rule-based brief.")
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedReg, lastSyncAt])
+
+  const canApprove = userRole === "Admin" || userRole === "Fleet Manager"
+
+  async function approveAction(action: string) {
+    if (!selectedReg || !reviewed) return
+    setActionStatus("")
+    try {
+      const result = await apiRequest<{ executed: boolean; reason: string }>(
+        `/live/vehicles/${encodeURIComponent(selectedReg)}/exception-actions`,
+        { method: "POST", body: { action, approved: true } },
+      )
+      setActionStatus(result.executed ? "Action executed" : result.reason)
+    } catch (err) {
+      setActionStatus(err instanceof ApiError ? err.detail : "Approval could not be recorded.")
+    }
   }
 
   return (
@@ -116,6 +178,59 @@ export function LiveMapDashboard({ userRole }: { userRole?: string }) {
                   }
                 }}><Clipboard className="size-4" /> Copy brief</button>
               <span className="ml-2 text-xs text-muted-foreground" role="status">{copyStatus}</span>
+            </section>
+            <section aria-label="Exception assistant" className="rounded-xl border border-border bg-background p-3">
+              <h3 className="text-sm font-semibold">Exception assistant</h3>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Read-only summary from the assigned trip, route, rule, and actual position timestamp. Rules stay available as the fallback.
+              </p>
+              {assistantError && <p className="mt-2 text-sm text-muted-foreground" role="status">{assistantError}</p>}
+              {assistant && (
+                <div className="mt-2 space-y-2 text-sm">
+                  {assistant.stale_data && (
+                    <p className="rounded-lg bg-muted px-2 py-1 text-xs font-medium" role="status">
+                      Stale or missing GPS · freshness {assistant.freshness}
+                      {assistant.recorded_at ? ` · recorded ${assistant.recorded_at}` : " · no position timestamp"}
+                    </p>
+                  )}
+                  <p>{assistant.summary}</p>
+                  <p><span className="font-medium">Proposed next action:</span> {assistant.proposed_next_action}</p>
+                  <p className="text-xs text-muted-foreground">Uncertainty: {assistant.uncertainty} · source {assistant.source}</p>
+                  <ul className="space-y-1 text-xs text-muted-foreground">
+                    {assistant.evidence.map((item) => (
+                      <li key={`${item.kind}-${item.field}-${item.claim}`}>{item.claim}</li>
+                    ))}
+                  </ul>
+                  {assistant.draft_issues.length > 0 && (
+                    <ul className="space-y-1 text-xs text-destructive">
+                      {assistant.draft_issues.map((issue) => <li key={issue}>{issue}</li>)}
+                    </ul>
+                  )}
+                  <p className="text-xs">{assistant.draft_message}</p>
+                  {canApprove && (
+                    <div className="space-y-2 border-t border-border pt-2">
+                      <label className="flex items-center gap-2 text-xs">
+                        <input type="checkbox" checked={reviewed} onChange={(event) => setReviewed(event.target.checked)} />
+                        I reviewed the evidence. External message, reroute, and reassignment still need this approval.
+                      </label>
+                      <div className="flex flex-wrap gap-2">
+                        {assistant.gated_actions.map((action) => (
+                          <button
+                            key={action.id}
+                            type="button"
+                            disabled={!reviewed}
+                            onClick={() => void approveAction(action.id)}
+                            className="rounded-lg border border-border px-2 py-1 text-xs disabled:opacity-50"
+                          >
+                            Approve {action.label}
+                          </button>
+                        ))}
+                      </div>
+                      {actionStatus && <p className="text-xs text-muted-foreground" role="status">{actionStatus}</p>}
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           </div>}
         </section>

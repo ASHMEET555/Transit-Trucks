@@ -1,15 +1,18 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
+	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth"
 	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/middleware"
 	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/platform/httpx"
 	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/rbac"
@@ -165,7 +168,31 @@ func (a *App) handleLiveVehicles(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ctx := r.Context()
+	items, err := a.collectLiveVehicles(r.Context(), user, "")
+	if err != nil {
+		a.log.Error("could not fetch live fleet", "error", err)
+		httpx.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to fetch live vehicles", nil)
+		return
+	}
+
+	body, _ := json.Marshal(map[string]any{"items": items})
+	sum := sha256.Sum256(body)
+	etag := `"` + hex.EncodeToString(sum[:]) + `"`
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("ETag", etag)
+	if r.Header.Get("If-None-Match") == etag {
+		w.WriteHeader(http.StatusNotModified)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusOK)
+	_, _ = w.Write(body)
+}
+
+func (a *App) collectLiveVehicles(ctx context.Context, user *auth.SessionUser, vehicleReg string) ([]liveVehicle, error) {
+	if user == nil {
+		return []liveVehicle{}, nil
+	}
 	query := `
 		SELECT t.id, t.source_name, t.destination_name, t.vehicle_reg,
 			d1.latitude, d1.longitude, d2.latitude, d2.longitude,
@@ -190,20 +217,24 @@ func (a *App) handleLiveVehicles(w http.ResponseWriter, r *http.Request) {
 		) p ON true
 		WHERE t.status = 'Dispatched'`
 	var args []any
+	argN := 1
 	if user.Role == rbac.RoleDriver {
 		if user.DriverLicense == "" {
-			httpx.WriteJSON(w, http.StatusOK, map[string]any{"items": []liveVehicle{}})
-			return
+			return []liveVehicle{}, nil
 		}
 		query += ` AND t.driver_license = $1`
 		args = append(args, user.DriverLicense)
+		argN = 2
+	}
+	if vehicleReg != "" {
+		query += ` AND t.vehicle_reg = $` + strconv.Itoa(argN)
+		args = append(args, vehicleReg)
 	}
 	query += ` ORDER BY t.vehicle_reg ASC`
 
 	rows, err := a.db.Query(ctx, query, args...)
 	if err != nil {
-		httpx.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to fetch live vehicles", nil)
-		return
+		return nil, err
 	}
 	defer rows.Close()
 
@@ -236,9 +267,7 @@ func (a *App) handleLiveVehicles(w http.ResponseWriter, r *http.Request) {
 			&cargoWeight, &plannedDistance,
 			&vType, &vStatus,
 			&drName, &drLic, &polyline, &provider, &routeDuration, &dispatchedAt); err != nil {
-			a.log.Error("could not read live fleet row", "error", err)
-			httpx.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to read live fleet", nil)
-			return
+			return nil, err
 		}
 		lv := liveVehicle{
 			VehicleReg:     reg,
@@ -342,23 +371,9 @@ func (a *App) handleLiveVehicles(w http.ResponseWriter, r *http.Request) {
 		items = append(items, lv)
 	}
 	if err := rows.Err(); err != nil {
-		a.log.Error("could not finish reading live fleet", "error", err)
-		httpx.WriteError(w, r, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to read live fleet", nil)
-		return
+		return nil, err
 	}
-
-	body, _ := json.Marshal(map[string]any{"items": items})
-	sum := sha256.Sum256(body)
-	etag := `"` + hex.EncodeToString(sum[:]) + `"`
-	w.Header().Set("Cache-Control", "private, no-cache")
-	w.Header().Set("ETag", etag)
-	if r.Header.Get("If-None-Match") == etag {
-		w.WriteHeader(http.StatusNotModified)
-		return
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusOK)
-	_, _ = w.Write(body)
+	return items, nil
 }
 
 // routeProgress carries the projection result plus the raw cached geometry so

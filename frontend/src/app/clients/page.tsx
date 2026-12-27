@@ -1,7 +1,7 @@
 "use client"
 
 import { Building2, Plus } from "lucide-react"
-import { useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/Button"
 import { Input } from "@/components/Input"
 import { Pagination } from "@/components/Pagination"
@@ -20,7 +20,6 @@ import {
   TableHeaderCell,
   TableRow,
 } from "@/components/Table"
-import { memoryGet, memorySet } from "@/lib/memoryStore"
 import {
   Drawer,
   DrawerBody,
@@ -33,14 +32,15 @@ import {
 import { CardShell } from "@/components/fleet/card-shell"
 import { useProfile } from "@/lib/ProfileContext"
 import { canWrite } from "@/lib/rbacConfig"
+import { ApiError, apiRequest, fetchAllItems } from "@/lib/api"
 import {
   EmptyNote,
+  ErrorBlock,
   ForbiddenBlock,
   LoadingBlock,
   SectionHeading,
 } from "../dashboard/_components/states"
 
-const STORAGE_KEY = "transit.clients.v1"
 const PAGE_SIZE = 8
 
 const CLIENT_TYPES = [
@@ -88,6 +88,46 @@ interface Client {
   defaultBranch: boolean
   customFields: string
   ledgers: Ledger[]
+  isActive: boolean
+}
+
+interface ApiLedger {
+  name?: string
+  code?: string
+  group?: string
+  tally_account?: string
+  opening_balance?: string
+  opening_balance_date?: string
+  credit_days?: string
+  credit_limit?: string
+  branches?: string
+  bank_accounts?: string
+}
+
+interface ApiClient {
+  id: string
+  name: string
+  code: string
+  type: ClientType
+  address?: string
+  city?: string
+  state?: string
+  pin?: string
+  email?: string
+  mobile?: string
+  gst?: string
+  pan_entity?: string
+  pan?: string
+  branches?: string
+  ledger?: string
+  tds?: string
+  client_to?: string
+  business_verticals?: string
+  point_based_cn?: boolean
+  default_branch?: boolean
+  custom_fields?: string
+  ledgers?: ApiLedger[]
+  is_active?: boolean
 }
 
 const EMPTY_LEDGER: Ledger = {
@@ -103,7 +143,7 @@ const EMPTY_LEDGER: Ledger = {
   bankAccounts: "",
 }
 
-const EMPTY_FORM: Omit<Client, "id" | "ledgers"> = {
+const EMPTY_FORM: Omit<Client, "id" | "ledgers" | "isActive"> = {
   name: "",
   code: "",
   type: "Customer",
@@ -126,68 +166,79 @@ const EMPTY_FORM: Omit<Client, "id" | "ledgers"> = {
   customFields: "",
 }
 
-const SEED_CLIENTS: Client[] = [
-  {
-    id: "seed-acme",
-    name: "Acme Traders",
-    code: "CL-1001",
-    type: "Customer",
-    address: "14 Market Road",
-    city: "Mumbai",
-    state: "Maharashtra",
-    pin: "400001",
-    email: "billing@acmetraders.in",
-    mobile: "9820012345",
-    gst: "27ABCDE1234F1Z5",
-    panEntity: "Private Limited",
-    pan: "ABCDE1234F",
-    branches: "Mumbai, Pune",
-    ledger: "Acme Receivable",
-    tds: "194C",
-    clientTo: "Transit Operations",
-    businessVerticals: "Retail, Distribution",
-    pointBasedCN: false,
-    defaultBranch: true,
-    customFields: "",
-    ledgers: [],
-  },
-  {
-    id: "seed-sharma",
-    name: "Sharma Logistics",
-    code: "CL-1002",
-    type: "Consignor & Consignee",
-    address: "8 Transport Nagar",
-    city: "Delhi",
-    state: "Delhi",
-    pin: "110042",
-    email: "ops@sharmalogistics.in",
-    mobile: "9811087654",
-    gst: "07ABCDE5678G1Z2",
-    panEntity: "Partnership",
-    pan: "ABCDE5678G",
-    branches: "Delhi",
-    ledger: "Sharma Receivable",
-    tds: "194C",
-    clientTo: "Transit Operations",
-    businessVerticals: "FMCG",
-    pointBasedCN: true,
-    defaultBranch: false,
-    customFields: "",
-    ledgers: [],
-  },
-]
+function fromApi(row: ApiClient): Client {
+  return {
+    id: row.id,
+    name: row.name,
+    code: row.code,
+    type: row.type,
+    address: row.address ?? "",
+    city: row.city ?? "",
+    state: row.state ?? "",
+    pin: row.pin ?? "",
+    email: row.email ?? "",
+    mobile: row.mobile ?? "",
+    gst: row.gst ?? "",
+    panEntity: row.pan_entity ?? "",
+    pan: row.pan ?? "",
+    branches: row.branches ?? "",
+    ledger: row.ledger ?? "",
+    tds: row.tds ?? "",
+    clientTo: row.client_to ?? "",
+    businessVerticals: row.business_verticals ?? "",
+    pointBasedCN: Boolean(row.point_based_cn),
+    defaultBranch: Boolean(row.default_branch),
+    customFields: row.custom_fields ?? "",
+    isActive: row.is_active !== false,
+    ledgers: (row.ledgers ?? []).map((ledger) => ({
+      name: ledger.name ?? "",
+      code: ledger.code ?? "",
+      group: ledger.group ?? "",
+      tallyAccount: ledger.tally_account ?? "",
+      openingBalance: ledger.opening_balance ?? "",
+      openingBalanceDate: ledger.opening_balance_date ?? "",
+      creditDays: ledger.credit_days ?? "",
+      creditLimit: ledger.credit_limit ?? "",
+      branches: ledger.branches ?? "",
+      bankAccounts: ledger.bank_accounts ?? "",
+    })),
+  }
+}
 
-function loadClients(): Client[] {
-  try {
-    const raw = memoryGet(STORAGE_KEY)
-    if (!raw) {
-      memorySet(STORAGE_KEY, JSON.stringify(SEED_CLIENTS))
-      return SEED_CLIENTS
-    }
-    const parsed = JSON.parse(raw) as Client[]
-    return Array.isArray(parsed) ? parsed : SEED_CLIENTS
-  } catch {
-    return SEED_CLIENTS
+function toApi(form: Omit<Client, "id" | "ledgers" | "isActive">, ledgers: Ledger[]) {
+  return {
+    name: form.name.trim(),
+    code: form.code.trim(),
+    type: form.type,
+    address: form.address,
+    city: form.city,
+    state: form.state,
+    pin: form.pin,
+    email: form.email,
+    mobile: form.mobile,
+    gst: form.gst,
+    pan_entity: form.panEntity,
+    pan: form.pan,
+    branches: form.branches,
+    ledger: form.ledger,
+    tds: form.tds,
+    client_to: form.clientTo,
+    business_verticals: form.businessVerticals,
+    point_based_cn: form.pointBasedCN,
+    default_branch: form.defaultBranch,
+    custom_fields: form.customFields,
+    ledgers: ledgers.map((ledger) => ({
+      name: ledger.name,
+      code: ledger.code,
+      group: ledger.group,
+      tally_account: ledger.tallyAccount,
+      opening_balance: ledger.openingBalance,
+      opening_balance_date: ledger.openingBalanceDate,
+      credit_days: ledger.creditDays,
+      credit_limit: ledger.creditLimit,
+      branches: ledger.branches,
+      bank_accounts: ledger.bankAccounts,
+    })),
   }
 }
 
@@ -216,33 +267,46 @@ function Field({
 export default function ClientsPage() {
   const { currentProfile, isLoaded } = useProfile()
   const role = currentProfile?.role ?? ""
-  const pageAllowed = role === "Admin" || role === "Fleet Manager"
-  const writer = canWrite(role, "trips") && pageAllowed
+  const pageAllowed = role === "Admin" || role === "Fleet Manager" || role === "Financial Analyst"
+  const writer = (role === "Admin" || role === "Fleet Manager") && pageAllowed
 
   const [clients, setClients] = useState<Client[] | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [search, setSearch] = useState("")
   const [typeFilter, setTypeFilter] = useState("All")
+  const [showInactive, setShowInactive] = useState(false)
   const [page, setPage] = useState(1)
 
   const [drawerOpen, setDrawerOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(EMPTY_FORM)
   const [ledgers, setLedgers] = useState<Ledger[]>([])
   const [ledgerOpen, setLedgerOpen] = useState(false)
   const [ledgerForm, setLedgerForm] = useState<Ledger>(EMPTY_LEDGER)
   const [formError, setFormError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
+
+  const loadClients = useCallback(async () => {
+    setLoadError(null)
+    try {
+      const rows = await fetchAllItems<ApiClient>(
+        `/clients?include_inactive=${showInactive ? "true" : "false"}`,
+      )
+      setClients(rows.map(fromApi))
+    } catch (error) {
+      setClients([])
+      setLoadError(error instanceof ApiError ? error.detail : "Failed to load clients")
+    }
+  }, [showInactive])
 
   useEffect(() => {
-    setClients(loadClients())
-  }, [])
+    if (!isLoaded || !pageAllowed) return
+    void loadClients()
+  }, [isLoaded, pageAllowed, loadClients])
 
   useEffect(() => {
     setPage(1)
-  }, [search, typeFilter])
-
-  function persist(next: Client[]) {
-    setClients(next)
-    memorySet(STORAGE_KEY, JSON.stringify(next))
-  }
+  }, [search, typeFilter, showInactive])
 
   const filtered = useMemo(() => {
     const query = search.trim().toLowerCase()
@@ -269,9 +333,37 @@ export default function ClientsPage() {
     setLedgerForm((prev) => ({ ...prev, [key]: value }))
   }
 
-  function openDrawer() {
-    setForm(EMPTY_FORM)
-    setLedgers([])
+  function openDrawer(client?: Client) {
+    if (client) {
+      setEditingId(client.id)
+      setForm({
+        name: client.name,
+        code: client.code,
+        type: client.type,
+        address: client.address,
+        city: client.city,
+        state: client.state,
+        pin: client.pin,
+        email: client.email,
+        mobile: client.mobile,
+        gst: client.gst,
+        panEntity: client.panEntity,
+        pan: client.pan,
+        branches: client.branches,
+        ledger: client.ledger,
+        tds: client.tds,
+        clientTo: client.clientTo,
+        businessVerticals: client.businessVerticals,
+        pointBasedCN: client.pointBasedCN,
+        defaultBranch: client.defaultBranch,
+        customFields: client.customFields,
+      })
+      setLedgers(client.ledgers)
+    } else {
+      setEditingId(null)
+      setForm(EMPTY_FORM)
+      setLedgers([])
+    }
     setLedgerForm(EMPTY_LEDGER)
     setFormError(null)
     setDrawerOpen(true)
@@ -289,29 +381,42 @@ export default function ClientsPage() {
     setFormError(null)
   }
 
-  function saveClient(event: React.FormEvent) {
+  async function saveClient(event: React.FormEvent) {
     event.preventDefault()
     if (!form.name.trim() || !form.code.trim()) {
       setFormError("Client needs a name and a code.")
       return
     }
-    const client: Client = {
-      ...form,
-      id:
-        typeof crypto !== "undefined" && "randomUUID" in crypto
-          ? crypto.randomUUID()
-          : `client-${Date.now()}`,
-      ledgers,
+    setSaving(true)
+    setFormError(null)
+    try {
+      const body = toApi(form, ledgers)
+      if (editingId) {
+        await apiRequest(`/clients/${editingId}`, { method: "PATCH", body })
+      } else {
+        await apiRequest("/clients", { method: "POST", body })
+      }
+      setDrawerOpen(false)
+      await loadClients()
+    } catch (error) {
+      setFormError(error instanceof ApiError ? error.detail : "Failed to save client")
+    } finally {
+      setSaving(false)
     }
-    persist([client, ...(clients ?? [])])
-    setDrawerOpen(false)
   }
 
-  function removeClient(id: string) {
-    persist((clients ?? []).filter((client) => client.id !== id))
+  async function setClientActive(client: Client, active: boolean) {
+    try {
+      await apiRequest(`/clients/${client.id}/${active ? "activate" : "deactivate"}`, {
+        method: "POST",
+      })
+      await loadClients()
+    } catch (error) {
+      setLoadError(error instanceof ApiError ? error.detail : "Failed to update client status")
+    }
   }
 
-  if (!isLoaded || clients === null) {
+  if (!isLoaded || (pageAllowed && clients === null && !loadError)) {
     return (
       <div className="space-y-6 p-6 lg:p-8" aria-busy="true">
         <LoadingBlock label="Loading clients" />
@@ -327,6 +432,14 @@ export default function ClientsPage() {
     )
   }
 
+  if (loadError && (clients === null || clients.length === 0)) {
+    return (
+      <div className="p-6 lg:p-8">
+        <ErrorBlock message={loadError} onRetry={() => void loadClients()} />
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-6 p-6 lg:p-8">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -334,16 +447,23 @@ export default function ClientsPage() {
           <p className="text-sm text-muted-foreground">Customer master</p>
           <h1 className="mt-1 text-2xl font-bold tracking-tight">Clients</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Stored locally until the Clients API lands.
+            Directory records are stored in PostgreSQL. Ledger fields are metadata only
+            and do not post balances or expenses.
           </p>
         </div>
         {writer && (
-          <Button onClick={openDrawer}>
+          <Button onClick={() => openDrawer()}>
             <Plus className="size-4" aria-hidden="true" />
             Add client
           </Button>
         )}
       </div>
+
+      {loadError ? (
+        <p role="alert" className="text-sm text-destructive">
+          {loadError}
+        </p>
+      ) : null}
 
       <CardShell
         as="section"
@@ -356,7 +476,7 @@ export default function ClientsPage() {
           title="Clients"
           description={`${filtered.length} ${filtered.length === 1 ? "client" : "clients"}`}
         />
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px]">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_220px_auto]">
           <Input
             type="search"
             aria-label="Search clients"
@@ -377,16 +497,26 @@ export default function ClientsPage() {
               ))}
             </SelectContent>
           </Select>
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input
+              type="checkbox"
+              checked={showInactive}
+              onChange={(event) => setShowInactive(event.target.checked)}
+              className="size-4 accent-primary"
+            />
+            Show inactive
+          </label>
         </div>
 
         <div className="mt-4 overflow-x-auto">
-          <Table aria-label="Clients">
+          <Table aria-label="Clients" className="min-w-[720px]">
             <TableHead>
               <TableRow>
                 <TableHeaderCell scope="col">Name</TableHeaderCell>
                 <TableHeaderCell scope="col">Code</TableHeaderCell>
                 <TableHeaderCell scope="col">Type</TableHeaderCell>
                 <TableHeaderCell scope="col">Address</TableHeaderCell>
+                <TableHeaderCell scope="col">Status</TableHeaderCell>
                 <TableHeaderCell scope="col">
                   <span className="sr-only">Row actions</span>
                   Actions
@@ -396,7 +526,7 @@ export default function ClientsPage() {
             <TableBody>
               {pageRows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5}>
+                  <TableCell colSpan={6}>
                     {writer ? (
                       <div className="flex flex-col items-center gap-2 py-10 text-center">
                         <p className="text-sm font-medium text-foreground">
@@ -405,7 +535,7 @@ export default function ClientsPage() {
                         <p className="max-w-sm text-sm text-muted-foreground">
                           Try a different search, or add the first client.
                         </p>
-                        <Button variant="secondary" onClick={openDrawer}>
+                        <Button variant="secondary" onClick={() => openDrawer()}>
                           Add client
                         </Button>
                       </div>
@@ -429,16 +559,38 @@ export default function ClientsPage() {
                         .filter(Boolean)
                         .join(", ") || "—"}
                     </TableCell>
+                    <TableCell>{client.isActive ? "Active" : "Inactive"}</TableCell>
                     <TableCell>
-                      {writer && !client.id.startsWith("seed-") ? (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => removeClient(client.id)}
-                          aria-label={`Remove ${client.name}`}
-                        >
-                          Remove
-                        </Button>
+                      {writer ? (
+                        <div className="flex flex-wrap gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openDrawer(client)}
+                            aria-label={`Edit ${client.name}`}
+                          >
+                            Edit
+                          </Button>
+                          {client.isActive ? (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void setClientActive(client, false)}
+                              aria-label={`Deactivate ${client.name}`}
+                            >
+                              Deactivate
+                            </Button>
+                          ) : (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => void setClientActive(client, true)}
+                              aria-label={`Activate ${client.name}`}
+                            >
+                              Activate
+                            </Button>
+                          )}
+                        </div>
                       ) : (
                         <span className="text-xs text-muted-foreground">—</span>
                       )}
@@ -458,14 +610,14 @@ export default function ClientsPage() {
       </CardShell>
 
       <Drawer open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <DrawerContent aria-label="Add client">
+        <DrawerContent aria-label={editingId ? "Edit client" : "Add client"}>
           <DrawerHeader>
-            <DrawerTitle>Add client</DrawerTitle>
+            <DrawerTitle>{editingId ? "Edit client" : "Add client"}</DrawerTitle>
             <DrawerDescription>
-              Stored locally until the Clients API lands.
+              Saved to the client directory. Ledger values stay metadata and are not posted.
             </DrawerDescription>
           </DrawerHeader>
-          <form onSubmit={saveClient}>
+          <form onSubmit={(event) => void saveClient(event)}>
             <DrawerBody>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <Field label="Name" htmlFor="client-name">
@@ -660,7 +812,7 @@ export default function ClientsPage() {
                 </div>
                 {ledgers.length > 0 && (
                   <p className="text-sm text-muted-foreground sm:col-span-2" role="status">
-                    {ledgers.length} {ledgers.length === 1 ? "ledger" : "ledgers"} attached.
+                    {ledgers.length} {ledgers.length === 1 ? "ledger" : "ledgers"} attached as metadata.
                   </p>
                 )}
               </div>
@@ -674,7 +826,9 @@ export default function ClientsPage() {
               <Button type="button" variant="ghost" onClick={() => setDrawerOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit">Save client</Button>
+              <Button type="submit" disabled={saving}>
+                {saving ? "Saving" : "Save client"}
+              </Button>
             </DrawerFooter>
           </form>
         </DrawerContent>
@@ -685,7 +839,8 @@ export default function ClientsPage() {
           <DrawerHeader>
             <DrawerTitle>Create new ledger</DrawerTitle>
             <DrawerDescription>
-              Attached to the client being added.
+              Attached to the client as directory metadata. Opening balances, credit
+              terms, tally accounts, and bank accounts are not posted.
             </DrawerDescription>
           </DrawerHeader>
           <DrawerBody>

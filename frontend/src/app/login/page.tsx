@@ -7,6 +7,7 @@ import { ApiError, getMeRequest } from "@/lib/api"
 import { memorySet } from "@/lib/memoryStore"
 import { useProfile } from "@/lib/ProfileContext"
 import { COMPANIES, WORKSPACES } from "@/config/workspaces"
+import { safeNextPath } from "@/lib/safeNext"
 
 const ROLES = [
   "Admin",
@@ -73,13 +74,8 @@ export default function LoginPage() {
       // Session display metadata only (not an access boundary)
       memorySet("transitops.workspace", workspace)
       memorySet("transitops.company", company)
-      if (new URLSearchParams(window.location.search).get("next") === "live-map") {
-        router.push("/live-map")
-      } else if (me.role === "Driver") {
-        router.push("/trips")
-      } else {
-        router.push("/dashboard")
-      }
+      const fallback = me.role === "Driver" ? "/trips" : "/dashboard"
+      router.push(safeNextPath(new URLSearchParams(window.location.search).get("next"), fallback))
     } catch (err: unknown) {
       if (err instanceof ApiError) {
         if (err.status === 401) {

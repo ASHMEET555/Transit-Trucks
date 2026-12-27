@@ -1,0 +1,12 @@
+# Isolated staging overlay. Use with a unique Compose project name so the
+# local interview database volume is left untouched.
+#
+#   docker compose -p transitops-staging -f docker-compose.yml -f docker-compose.staging.yml --env-file deploy/staging.env up -d --build
+#
+volumes:
+  go_postgres:
+    name: ${STAGING_POSTGRES_VOLUME:-transitops_staging_postgres}
+  caddy_data:
+    name: transitops_staging_caddy_data
+  caddy_config:
+    name: transitops_staging_caddy_config
