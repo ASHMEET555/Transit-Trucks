@@ -22,7 +22,7 @@ func applyLaunchMigrations(t *testing.T) {
 	pool := getTestDB(t)
 	defer pool.Close()
 	root := findRepoRoot(t)
-	for _, name := range []string{"000009_clients.up.sql", "000010_documents.up.sql", "000011_invoices.up.sql", "000012_settlements.up.sql", "000013_invoice_payment_ref.up.sql", "000014_document_job_lease.up.sql", "000015_trip_stop_events.up.sql", "000016_eld_ingest.up.sql"} {
+	for _, name := range []string{"000009_clients.up.sql", "000010_documents.up.sql", "000011_invoices.up.sql", "000012_settlements.up.sql", "000013_invoice_payment_ref.up.sql", "000014_document_job_lease.up.sql", "000015_trip_stop_events.up.sql", "000016_eld_ingest.up.sql", "000017_carrier_pilot.up.sql"} {
 		sqlBytes, err := os.ReadFile(filepath.Join(root, "backend-go", "migrations", name))
 		if err != nil {
 			t.Fatalf("read %s: %v", name, err)

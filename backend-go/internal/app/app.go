@@ -228,7 +228,7 @@ func (a *App) registerRoute(method, path string, roles []string, isPublic bool, 
 		panic(fmt.Sprintf("route %s %s must specify allowed roles", method, path))
 	}
 	if isPublic {
-		allowed := (method == "GET" && (path == "/healthz" || path == "/readyz" || path == "/api/v1/public/ops-preview")) || (method == "POST" && path == "/api/v1/auth/login")
+		allowed := (method == "GET" && (path == "/healthz" || path == "/readyz" || path == "/api/v1/public/ops-preview" || path == "/api/v1/public/track/{token}")) || (method == "POST" && path == "/api/v1/auth/login")
 		if !allowed {
 			panic(fmt.Sprintf("route %s %s cannot be public", method, path))
 		}
@@ -238,7 +238,7 @@ func (a *App) registerRoute(method, path string, roles []string, isPublic bool, 
 
 	if isPublic {
 		a.mux.HandleFunc(pattern, h)
-	} else if path == "/api/v1/ws" || path == "/metrics" || path == "/api/v1/internal/jobs/license-check" {
+	} else if path == "/api/v1/ws" || path == "/metrics" || path == "/api/v1/internal/jobs/license-check" || path == "/api/v1/eld/samsara/webhook" {
 		// Endpoints with custom authorization models (tickets, Bearer tokens, or shared job secret)
 		a.mux.HandleFunc(pattern, h)
 	} else {
@@ -264,6 +264,7 @@ func (a *App) routes() {
 	a.registerRoute("GET", "/healthz", nil, true, a.healthz)
 	a.registerRoute("GET", "/readyz", nil, true, a.readyz)
 	a.registerRoute("GET", "/api/v1/public/ops-preview", nil, true, a.handlePublicOpsPreview)
+	a.registerRoute("GET", "/api/v1/public/track/{token}", nil, true, a.handlePublicTrack)
 	if a.cfg.IsLocal() {
 		a.registerRoute("GET", "/api/v1/test/slow", rbac.AnyAuthenticated, false, a.handleTestSlow)
 		a.registerRoute("GET", "/api/v1/test/db-timeout", rbac.AnyAuthenticated, false, a.handleTestDBTimeout)
@@ -336,6 +337,12 @@ func (a *App) routes() {
 	a.registerRoute("POST", "/api/v1/invoices/{id}/detention", invWriteRoles, false, a.handleApproveDetention)
 	a.registerRoute("GET", "/api/v1/trips/{id}/stops", rbac.AnyAuthenticated, false, a.handleListTripStops)
 	a.registerRoute("POST", "/api/v1/trips/{id}/stops", []string{rbac.RoleDriver, rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handleTripStopEvent)
+	a.registerRoute("GET", "/api/v1/trips/{id}/tracking-links", []string{rbac.RoleAdmin, rbac.RoleFleetManager, rbac.RoleFinancialAnalyst}, false, a.handleListTrackingLinks)
+	a.registerRoute("POST", "/api/v1/trips/{id}/tracking-links", []string{rbac.RoleAdmin, rbac.RoleFleetManager}, false, a.handleCreateTrackingLink)
+	a.registerRoute("POST", "/api/v1/trips/{id}/tracking-links/{link_id}/expire", []string{rbac.RoleAdmin, rbac.RoleFleetManager}, false, a.handleExpireTrackingLink)
+	a.registerRoute("POST", "/api/v1/trips/{id}/tracking-links/{link_id}/revoke", []string{rbac.RoleAdmin, rbac.RoleFleetManager}, false, a.handleRevokeTrackingLink)
+	a.registerRoute("GET", "/api/v1/trips/{id}/broker-draft", []string{rbac.RoleAdmin, rbac.RoleFleetManager, rbac.RoleFinancialAnalyst}, false, a.handleGetBrokerDraft)
+	a.registerRoute("POST", "/api/v1/trips/{id}/broker-draft", []string{rbac.RoleAdmin, rbac.RoleFleetManager}, false, a.handleCreateBrokerDraft)
 
 	payRoles := settlementFinanceRoles()
 	a.registerRoute("GET", "/api/v1/pay-rules", payRoles, false, a.handleListPayRules)
@@ -381,6 +388,9 @@ func (a *App) routes() {
 	a.registerRoute("GET", "/api/v1/eld/maps", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handleListEldMaps)
 	a.registerRoute("PUT", "/api/v1/eld/maps", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handlePutEldMap)
 	a.registerRoute("POST", "/api/v1/eld/events", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handlePostEldEvent)
+	a.registerRoute("GET", "/api/v1/eld/status", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handleEldStatus)
+	a.registerRoute("POST", "/api/v1/eld/samsara/webhook", []string{rbac.RoleAdmin}, false, a.handleSamsaraWebhook)
+	a.registerRoute("POST", "/api/v1/eld/samsara/sync", []string{rbac.RoleFleetManager, rbac.RoleAdmin}, false, a.handleSamsaraSync)
 	liveRoles := []string{rbac.RoleAdmin, rbac.RoleFleetManager, rbac.RoleSafetyOfficer, rbac.RoleFinancialAnalyst, rbac.RoleDriver}
 	a.registerRoute("GET", "/api/v1/live/vehicles", liveRoles, false, a.handleLiveVehicles)
 	a.registerRoute("GET", "/api/v1/live/vehicles/{vehicle_reg}/exception-brief", liveRoles, false, a.handleExceptionBrief)
@@ -407,6 +417,11 @@ func (a *App) routes() {
 	}
 	a.registerRoute("GET", "/api/v1/finance/expenses/{id}", financeRoles, false, a.handleGetTripExpenses)
 	a.registerRoute("GET", "/api/v1/finance/summary", financeRoles, false, a.handleFinanceSummary)
+	exportRolesFinance := []string{rbac.RoleAdmin, rbac.RoleFinancialAnalyst}
+	a.registerRoute("GET", "/api/v1/finance/exports/invoices.csv", exportRolesFinance, false, a.handleExportInvoicesCSV)
+	a.registerRoute("GET", "/api/v1/finance/exports/payments.csv", exportRolesFinance, false, a.handleExportPaymentsCSV)
+	a.registerRoute("GET", "/api/v1/finance/exports/settlements.csv", exportRolesFinance, false, a.handleExportSettlementsCSV)
+	a.registerRoute("GET", "/api/v1/finance/receivables", exportRolesFinance, false, a.handleReceivables)
 
 	// Dashboard
 	dashboardRoles := []string{rbac.RoleAdmin, rbac.RoleFleetManager, rbac.RoleFinancialAnalyst, rbac.RoleSafetyOfficer}

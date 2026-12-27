@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"net/http"
@@ -14,6 +15,36 @@ import (
 )
 
 const eldProvider = "transit-eld"
+const samsaraProvider = "samsara"
+
+type eldEventInput struct {
+	Provider          string
+	ProviderEventID   string
+	ProviderVehicleID string
+	Latitude          float64
+	Longitude         float64
+	HeadingDeg        float64
+	SpeedKmh          float64
+	RecordedAt        time.Time
+	FuelPct           *float64
+}
+
+type eldIngestResult struct {
+	ID           string
+	Duplicate    bool
+	Accepted     bool
+	VehicleReg   string
+	IgnoreReason string
+	RecordedAt   time.Time
+	HTTPStatus   int
+	ErrorStatus  int
+	ErrorCode    string
+	ErrorMessage string
+}
+
+func allowedEldProvider(provider string) bool {
+	return provider == eldProvider || provider == samsaraProvider
+}
 
 func (a *App) handleListEldMaps(w http.ResponseWriter, r *http.Request) {
 	rows, err := a.db.Query(r.Context(), `SELECT provider, provider_vehicle_id, vehicle_reg FROM eld_vehicle_maps ORDER BY vehicle_reg`)
@@ -49,8 +80,8 @@ func (a *App) handlePutEldMap(w http.ResponseWriter, r *http.Request) {
 	}
 	body.ProviderVehicleID = strings.TrimSpace(body.ProviderVehicleID)
 	body.VehicleReg = strings.TrimSpace(body.VehicleReg)
-	if body.Provider != eldProvider || body.ProviderVehicleID == "" || body.VehicleReg == "" {
-		httpx.WriteError(w, r, 422, "VALIDATION_FAILED", "provider_vehicle_id and vehicle_reg are required for transit-eld.", nil)
+	if !allowedEldProvider(body.Provider) || body.ProviderVehicleID == "" || body.VehicleReg == "" {
+		httpx.WriteError(w, r, 422, "VALIDATION_FAILED", "provider_vehicle_id and vehicle_reg are required for transit-eld or samsara.", nil)
 		return
 	}
 	var exists bool
@@ -87,40 +118,59 @@ func (a *App) handlePostEldEvent(w http.ResponseWriter, r *http.Request) {
 	if err := httpx.DecodeJSON(w, r, &body); err != nil {
 		return
 	}
+	result := a.ingestNormalizedEldEvent(r.Context(), eldEventInput{
+		Provider: body.Provider, ProviderEventID: body.ProviderEventID, ProviderVehicleID: body.ProviderVehicleID,
+		Latitude: body.Latitude, Longitude: body.Longitude, HeadingDeg: body.HeadingDeg, SpeedKmh: body.SpeedKmh,
+		RecordedAt: body.RecordedAt, FuelPct: body.FuelPct,
+	})
+	a.writeEldResult(w, r, result)
+}
+
+func (a *App) writeEldResult(w http.ResponseWriter, r *http.Request, result eldIngestResult) {
+	if result.ErrorStatus != 0 {
+		httpx.WriteError(w, r, result.ErrorStatus, result.ErrorCode, result.ErrorMessage, nil)
+		return
+	}
+	if result.Duplicate {
+		httpx.WriteJSON(w, 200, map[string]any{"duplicate": true, "accepted": false, "id": result.ID})
+		return
+	}
+	httpx.WriteJSON(w, result.HTTPStatus, map[string]any{
+		"id": result.ID, "duplicate": false, "accepted": result.Accepted, "vehicle_reg": result.VehicleReg,
+		"ignore_reason": result.IgnoreReason, "recorded_at": result.RecordedAt.UTC().Format(time.RFC3339),
+	})
+}
+
+func (a *App) ingestNormalizedEldEvent(ctx context.Context, body eldEventInput) eldIngestResult {
 	body.Provider = strings.TrimSpace(body.Provider)
 	if body.Provider == "" {
 		body.Provider = eldProvider
 	}
 	body.ProviderEventID = strings.TrimSpace(body.ProviderEventID)
 	body.ProviderVehicleID = strings.TrimSpace(body.ProviderVehicleID)
-	if body.Provider != eldProvider || body.ProviderEventID == "" || body.ProviderVehicleID == "" || body.RecordedAt.IsZero() {
-		httpx.WriteError(w, r, 422, "VALIDATION_FAILED", "provider_event_id, provider_vehicle_id, and recorded_at are required.", nil)
-		return
+	if !allowedEldProvider(body.Provider) || body.ProviderEventID == "" || body.ProviderVehicleID == "" || body.RecordedAt.IsZero() {
+		return eldIngestResult{ErrorStatus: 422, ErrorCode: "VALIDATION_FAILED", ErrorMessage: "provider_event_id, provider_vehicle_id, and recorded_at are required."}
 	}
 
-	ctx := r.Context()
 	tx, err := a.db.Begin(ctx)
 	if err != nil {
-		httpx.WriteError(w, r, 500, "INTERNAL_ERROR", "Transaction begin failed.", nil)
-		return
+		return eldIngestResult{ErrorStatus: 500, ErrorCode: "INTERNAL_ERROR", ErrorMessage: "Transaction begin failed."}
 	}
 	defer tx.Rollback(ctx)
 
 	var existing string
 	err = tx.QueryRow(ctx, `SELECT id FROM eld_events WHERE provider = $1 AND provider_event_id = $2`, body.Provider, body.ProviderEventID).Scan(&existing)
 	if err == nil {
-		httpx.WriteJSON(w, 200, map[string]any{"duplicate": true, "accepted": false, "id": existing})
-		return
+		return eldIngestResult{ID: existing, Duplicate: true, HTTPStatus: 200}
 	}
 	if err != nil && !errors.Is(err, sql.ErrNoRows) && !errors.Is(err, pgx.ErrNoRows) {
-		httpx.WriteError(w, r, 500, "INTERNAL_ERROR", "ELD duplicate check failed.", nil)
-		return
+		return eldIngestResult{ErrorStatus: 500, ErrorCode: "INTERNAL_ERROR", ErrorMessage: "ELD duplicate check failed."}
 	}
 
 	var vehicleReg string
 	if err := tx.QueryRow(ctx, `SELECT vehicle_reg FROM eld_vehicle_maps WHERE provider = $1 AND provider_vehicle_id = $2`, body.Provider, body.ProviderVehicleID).Scan(&vehicleReg); err != nil {
-		httpx.WriteError(w, r, 404, "NOT_FOUND", "No vehicle mapping for that ELD device.", nil)
-		return
+		a.recordEldProviderError(ctx, body.Provider, "unmapped", "No vehicle mapping for ELD device "+body.ProviderVehicleID+". Map the Samsara or transit-eld vehicle ID in Settings.")
+		return eldIngestResult{ErrorStatus: 404, ErrorCode: "NOT_FOUND", ErrorMessage: "No vehicle mapping for that ELD device."}
 	}
 
 	accepted := true
@@ -140,17 +190,17 @@ func (a *App) handlePostEldEvent(w http.ResponseWriter, r *http.Request) {
 			SpeedKmh:    body.SpeedKmh,
 			RecordedAt:  body.RecordedAt.UTC(),
 			Source:      "device",
+			Origin:      body.Provider,
 			AllowDevice: true,
 			AllowAged:   true,
 			FuelPct:     body.FuelPct,
 		})
 		if ingestErr != nil {
 			if ingErr, ok := ingestErr.(*IngestError); ok {
-				httpx.WriteError(w, r, 422, ingErr.Code, ingErr.Message, map[string]any{"field": ingErr.Field})
-				return
+				a.recordEldProviderError(ctx, body.Provider, "invalid", ingErr.Message)
+				return eldIngestResult{ErrorStatus: 422, ErrorCode: ingErr.Code, ErrorMessage: ingErr.Message}
 			}
-			httpx.WriteError(w, r, 500, "INTERNAL_ERROR", "Failed to store the ELD position.", nil)
-			return
+			return eldIngestResult{ErrorStatus: 500, ErrorCode: "INTERNAL_ERROR", ErrorMessage: "Failed to store the ELD position."}
 		}
 		if duplicate {
 			accepted = false
@@ -166,18 +216,79 @@ func (a *App) handlePostEldEvent(w http.ResponseWriter, r *http.Request) {
 		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
 		id, body.Provider, body.ProviderEventID, body.ProviderVehicleID, vehicleReg, body.RecordedAt.UTC(),
 		body.Latitude, body.Longitude, body.HeadingDeg, body.SpeedKmh, body.FuelPct, accepted, ignoreReason); err != nil {
-		httpx.WriteError(w, r, 409, "DUPLICATE_ELD_EVENT", "That ELD event is already recorded.", nil)
-		return
+		return eldIngestResult{ErrorStatus: 409, ErrorCode: "DUPLICATE_ELD_EVENT", ErrorMessage: "That ELD event is already recorded."}
 	}
 	if err := tx.Commit(ctx); err != nil {
-		httpx.WriteError(w, r, 500, "INTERNAL_ERROR", "Failed to commit the ELD event.", nil)
-		return
+		return eldIngestResult{ErrorStatus: 500, ErrorCode: "INTERNAL_ERROR", ErrorMessage: "Failed to commit the ELD event."}
+	}
+	if accepted {
+		a.recordEldProviderSuccess(ctx, body.Provider, body.ProviderEventID, vehicleReg)
 	}
 	status := 201
 	if !accepted {
 		status = 200
 	}
-	httpx.WriteJSON(w, status, map[string]any{
-		"id": id, "duplicate": false, "accepted": accepted, "vehicle_reg": vehicleReg, "ignore_reason": ignoreReason, "recorded_at": body.RecordedAt.UTC().Format(time.RFC3339),
-	})
+	return eldIngestResult{ID: id, Accepted: accepted, VehicleReg: vehicleReg, IgnoreReason: ignoreReason, RecordedAt: body.RecordedAt.UTC(), HTTPStatus: status}
+}
+
+func (a *App) recordEldProviderSuccess(ctx context.Context, provider, eventID, vehicleReg string) {
+	_, _ = a.db.Exec(ctx, `INSERT INTO eld_provider_status (provider, last_success_at, last_success_event_id, last_success_vehicle_reg, last_error, last_error_kind)
+		VALUES ($1, now(), $2, $3, '', '')
+		ON CONFLICT (provider) DO UPDATE SET last_success_at = now(), last_success_event_id = EXCLUDED.last_success_event_id,
+			last_success_vehicle_reg = EXCLUDED.last_success_vehicle_reg, last_error = '', last_error_kind = ''`,
+		provider, eventID, vehicleReg)
+}
+
+func (a *App) recordEldProviderError(ctx context.Context, provider, kind, message string) {
+	_, _ = a.db.Exec(ctx, `INSERT INTO eld_provider_status (provider, last_error, last_error_kind, last_error_at)
+		VALUES ($1, $2, $3, now())
+		ON CONFLICT (provider) DO UPDATE SET last_error = EXCLUDED.last_error, last_error_kind = EXCLUDED.last_error_kind, last_error_at = now()`,
+		provider, message, kind)
+}
+
+func (a *App) handleEldStatus(w http.ResponseWriter, r *http.Request) {
+	tokenConfigured := samsaraAPIToken() != ""
+	secretConfigured := samsaraWebhookSecret() != ""
+	maps := 0
+	_ = a.db.QueryRow(r.Context(), `SELECT COUNT(*) FROM eld_vehicle_maps WHERE provider = $1`, samsaraProvider).Scan(&maps)
+	unmappedHint := ""
+	if maps == 0 {
+		unmappedHint = "Map each Samsara vehicle ID to a fleet registration before syncing GPS."
+	}
+	status := map[string]any{
+		"provider":                  samsaraProvider,
+		"api_token_configured":      tokenConfigured,
+		"webhook_secret_configured": secretConfigured,
+		"mapped_vehicles":           maps,
+		"mapping_hint":              unmappedHint,
+		"live_verification":         "blocked",
+	}
+	if tokenConfigured {
+		status["live_verification"] = "credentials_present"
+	} else {
+		status["live_verification_detail"] = "SAMSARA_API_TOKEN is not set. Adapter and fixture tests still run locally."
+	}
+	var lastSuccess *time.Time
+	var lastErrorAt *time.Time
+	var eventID, vehicleReg, lastError, lastKind string
+	_ = a.db.QueryRow(r.Context(), `SELECT last_success_at, last_success_event_id, last_success_vehicle_reg, last_error, last_error_kind, last_error_at
+		FROM eld_provider_status WHERE provider = $1`, samsaraProvider).
+		Scan(&lastSuccess, &eventID, &vehicleReg, &lastError, &lastKind, &lastErrorAt)
+	if lastSuccess != nil {
+		status["last_success_at"] = lastSuccess.UTC().Format(time.RFC3339)
+		status["last_success_event_id"] = eventID
+		status["last_success_vehicle_reg"] = vehicleReg
+	}
+	if lastError != "" {
+		status["last_error"] = lastError
+		status["last_error_kind"] = lastKind
+		if lastErrorAt != nil {
+			status["last_error_at"] = lastErrorAt.UTC().Format(time.RFC3339)
+		}
+	}
+	if !tokenConfigured && lastError == "" {
+		status["last_error"] = "Samsara API token is missing. Set SAMSARA_API_TOKEN on the API host to pull the GPS feed."
+		status["last_error_kind"] = "auth"
+	}
+	httpx.WriteJSON(w, 200, status)
 }

@@ -345,6 +345,14 @@ func main() {
 		fmt.Fprintf(os.Stderr, "Error clearing trip_stop_events: %v\n", err)
 		os.Exit(1)
 	}
+	if _, err := tx.Exec(ctx, `DELETE FROM broker_status_drafts`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing broker_status_drafts: %v\n", err)
+		os.Exit(1)
+	}
+	if _, err := tx.Exec(ctx, `DELETE FROM trip_tracking_links`); err != nil {
+		fmt.Fprintf(os.Stderr, "Error clearing trip_tracking_links: %v\n", err)
+		os.Exit(1)
+	}
 	if _, err := tx.Exec(ctx, `DELETE FROM trip_commercials`); err != nil {
 		fmt.Fprintf(os.Stderr, "Error clearing trip_commercials: %v\n", err)
 		os.Exit(1)

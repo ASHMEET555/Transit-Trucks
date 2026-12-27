@@ -34,6 +34,24 @@ paths:
               schema:
                 type: object
 
+  /api/v1/public/track/{token}:
+    get:
+      summary: Public trip tracking
+      description: Returns load reference, trip stage, latest allowed position, source, timestamp, and ETA. Driver identity, rates, payroll, documents, and other trips are omitted.
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Public tracking payload
+        '404':
+          description: Unknown or unrelated token
+        '410':
+          description: Expired or revoked token
+
   /readyz:
     get:
       summary: Readiness probe
@@ -698,6 +716,32 @@ paths:
           description: Event accepted into live telemetry
         '200':
           description: Duplicate or stale event stored without moving current location
+  /api/v1/eld/status:
+    get:
+      summary: Samsara mapping status, latest event, and actionable errors
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Provider status
+  /api/v1/eld/samsara/webhook:
+    post:
+      summary: Ingest a signed Samsara GPS webhook
+      responses:
+        '201':
+          description: Event accepted
+        '401':
+          description: Signature rejected
+  /api/v1/eld/samsara/sync:
+    post:
+      summary: Pull the Samsara GPS stats feed
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Sync summary
+        '503':
+          description: SAMSARA_API_TOKEN is not configured
 
   /api/v1/telemetry/positions:
     post:
@@ -821,6 +865,68 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '404':
           $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/trips/{id}/stops:
+    get:
+      summary: List stop events and detention summary
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Stop events, dwell, free time, billable duration, and suggested amount
+    post:
+      summary: Record or correct a stop arrival or departure
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Updated stop events
+  /api/v1/trips/{id}/tracking-links:
+    get:
+      summary: List trip tracking links
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Tracking links without raw tokens
+    post:
+      summary: Create a trip tracking link
+      security:
+        - CookieAuth: []
+      responses:
+        '201':
+          description: Link created; token is returned once
+  /api/v1/trips/{id}/tracking-links/{link_id}/expire:
+    post:
+      summary: Expire a tracking link
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Link expired
+  /api/v1/trips/{id}/tracking-links/{link_id}/revoke:
+    post:
+      summary: Revoke a tracking link
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Link revoked
+  /api/v1/trips/{id}/broker-draft:
+    get:
+      summary: Read the latest broker status draft
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Draft text with stale or unavailable markers
+    post:
+      summary: Generate a broker status draft from accepted trip and stop events
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Generated draft
 
   /api/v1/trips/{id}/complete:
     put:
@@ -1047,6 +1153,47 @@ paths:
           $ref: '#/components/responses/ErrorResponse'
         '422':
           $ref: '#/components/responses/ErrorResponse'
+
+  /api/v1/invoices/{id}/detention:
+    post:
+      summary: Approve detention onto a draft invoice
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Draft invoice with a single detention line
+  /api/v1/finance/exports/invoices.csv:
+    get:
+      summary: Export issued invoices as CSV
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: CSV of persisted invoices
+  /api/v1/finance/exports/payments.csv:
+    get:
+      summary: Export recorded payments as CSV
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: CSV of persisted payments
+  /api/v1/finance/exports/settlements.csv:
+    get:
+      summary: Export approved settlements as CSV
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: CSV of approved settlement lines
+  /api/v1/finance/receivables:
+    get:
+      summary: Receivables aging, overdue invoices, and missing payment references
+      security:
+        - CookieAuth: []
+      responses:
+        '200':
+          description: Outstanding balances including partial payments
 
   /api/v1/finance/summary:
     get:

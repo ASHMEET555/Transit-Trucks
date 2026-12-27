@@ -10,10 +10,10 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-	"path/filepath"
 
 	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth"
 	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/platform/httpx"
@@ -74,7 +74,7 @@ func setupTestApp(t *testing.T, db *pgxpool.Pool, isLocal bool) *App {
 	_, loopbackCIDR, _ := net.ParseCIDR("127.0.0.0/8")
 	cfg := Config{
 		Secret:            "a-very-long-and-secure-session-secret-key-32-bytes",
-		AllowedOrigins:   []string{"http://localhost:3000", "https://app.transitops.com"},
+		AllowedOrigins:    []string{"http://localhost:3000", "https://app.transitops.com"},
 		Env:               env,
 		CookieDomain:      "transitops.com",
 		TrustedProxyCIDRs: []*net.IPNet{testCIDR, loopbackCIDR},
@@ -92,7 +92,7 @@ func TestCompulsory_RouterEnumeration(t *testing.T) {
 	for _, r := range routes {
 		if r.IsPublic {
 			publicCount++
-			isAllowedPublic := (r.Method == "GET" && (r.Path == "/healthz" || r.Path == "/readyz" || r.Path == "/api/v1/public/ops-preview")) ||
+			isAllowedPublic := (r.Method == "GET" && (r.Path == "/healthz" || r.Path == "/readyz" || r.Path == "/api/v1/public/ops-preview" || r.Path == "/api/v1/public/track/{token}")) ||
 				(r.Method == "POST" && r.Path == "/api/v1/auth/login")
 			if !isAllowedPublic {
 				t.Errorf("unauthorized public route registered: %s %s", r.Method, r.Path)
@@ -103,8 +103,8 @@ func TestCompulsory_RouterEnumeration(t *testing.T) {
 			}
 		}
 	}
-	if publicCount != 4 {
-		t.Errorf("expected exactly 4 public routes (healthz, readyz, login, ops preview), got %d", publicCount)
+	if publicCount != 5 {
+		t.Errorf("expected exactly 5 public routes (healthz, readyz, login, ops preview, public track), got %d", publicCount)
 	}
 }
 
@@ -555,7 +555,6 @@ func TestCompulsory_RoleRouteMatrix(t *testing.T) {
 		}
 	}
 }
-
 
 // 8. Changing password invalidates user's other sessions
 func TestCompulsory_ChangePasswordInvalidatesOtherSessions(t *testing.T) {

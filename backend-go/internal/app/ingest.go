@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -23,6 +24,7 @@ type PositionInput struct {
 	ReeferTempC    *float64
 	DrivingMinutes *int
 	AllowAged      bool // ELD events keep their source timestamp even when older than 10 minutes
+	Origin         string
 }
 
 // IngestError is a validation/gating failure with a stable API error code.
@@ -50,8 +52,8 @@ func IngestPosition(ctx context.Context, tx pgx.Tx, input PositionInput) (bool, 
 	if input.SpeedKmh < 0 || input.SpeedKmh > 200 {
 		return false, &IngestError{Code: "VALIDATION_FAILED", Message: "speed_kmh must be between 0 and 200", Field: "speed_kmh"}
 	}
-	if input.Source != "simulator" && input.Source != "device" {
-		return false, &IngestError{Code: "VALIDATION_FAILED", Message: "source must be simulator or device", Field: "source"}
+	if input.Source != "simulator" && input.Source != "device" && input.Source != "manual" {
+		return false, &IngestError{Code: "VALIDATION_FAILED", Message: "source must be simulator, device, or manual", Field: "source"}
 	}
 	if input.Source == "device" && !input.AllowDevice {
 		return false, &IngestError{Code: "DEVICE_INGEST_NOT_ENABLED", Message: "device ingest is not enabled", Field: "source"}
@@ -97,11 +99,15 @@ func IngestPosition(ctx context.Context, tx pgx.Tx, input PositionInput) (bool, 
 		return true, nil
 	}
 
+	origin := strings.TrimSpace(input.Origin)
+	if origin == "" {
+		origin = input.Source
+	}
 	if _, err := tx.Exec(ctx,
-		`INSERT INTO vehicle_positions (vehicle_reg, latitude, longitude, heading_deg, speed_kmh, recorded_at, source, fuel_pct, odometer_km, reefer_temp_c, driving_minutes)
-		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+		`INSERT INTO vehicle_positions (vehicle_reg, latitude, longitude, heading_deg, speed_kmh, recorded_at, source, fuel_pct, odometer_km, reefer_temp_c, driving_minutes, origin)
+		 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
 		input.VehicleReg, input.Latitude, input.Longitude, input.HeadingDeg, input.SpeedKmh,
-		input.RecordedAt.UTC(), input.Source, input.FuelPct, input.OdometerKm, input.ReeferTempC, input.DrivingMinutes); err != nil {
+		input.RecordedAt.UTC(), input.Source, input.FuelPct, input.OdometerKm, input.ReeferTempC, input.DrivingMinutes, origin); err != nil {
 		return false, fmt.Errorf("insert position failed: %w", err)
 	}
 

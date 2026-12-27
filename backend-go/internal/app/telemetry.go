@@ -47,6 +47,9 @@ func (a *App) handlePostPosition(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, http.StatusUnprocessableEntity, "VALIDATION_FAILED", "vehicle_reg is required", map[string]any{"field": "vehicle_reg"})
 		return
 	}
+	if req.Source == "" {
+		req.Source = "manual"
+	}
 	if req.Source == "device" {
 		httpx.WriteError(w, r, http.StatusForbidden, "DEVICE_INGEST_NOT_ENABLED", "device ingest is not enabled", nil)
 		return
@@ -83,6 +86,7 @@ func (a *App) handlePostPosition(w http.ResponseWriter, r *http.Request) {
 		SpeedKmh:       req.SpeedKmh,
 		RecordedAt:     req.RecordedAt,
 		Source:         req.Source,
+		Origin:         req.Source,
 		FuelPct:        req.FuelPct,
 		OdometerKm:     req.OdometerKm,
 		ReeferTempC:    req.ReeferTempC,
@@ -132,6 +136,7 @@ type liveVehicle struct {
 	RecordedAt     *string  `json:"recorded_at"`
 	AgeSeconds     *int64   `json:"age_seconds"`
 	Source         *string  `json:"source"`
+	PositionOrigin *string  `json:"position_origin,omitempty"`
 	ProgressM      *float64 `json:"progress_m"`
 	RouteLengthM   *float64 `json:"route_length_m"`
 	ProgressPct    *float64 `json:"progress_pct"`
@@ -196,7 +201,7 @@ func (a *App) collectLiveVehicles(ctx context.Context, user *auth.SessionUser, v
 	query := `
 		SELECT t.id, t.source_name, t.destination_name, t.vehicle_reg,
 			d1.latitude, d1.longitude, d2.latitude, d2.longitude,
-			p.latitude, p.longitude, p.heading_deg, p.speed_kmh, p.recorded_at, p.source,
+			p.latitude, p.longitude, p.heading_deg, p.speed_kmh, p.recorded_at, p.source, p.origin,
 			p.fuel_pct, p.odometer_km, p.reefer_temp_c, p.driving_minutes,
 			COALESCE(t.cargo_weight, 0), COALESCE(t.planned_distance, 0),
 			COALESCE(v.type, 'Semi'), COALESCE(v.status, 'On Trip'),
@@ -208,7 +213,7 @@ func (a *App) collectLiveVehicles(ctx context.Context, user *auth.SessionUser, v
 		LEFT JOIN drivers dr ON dr.license_number = t.driver_license
 		LEFT JOIN route_geometries g ON g.origin_id = t.source_name AND g.destination_id = t.destination_name
 		LEFT JOIN LATERAL (
-			SELECT latitude, longitude, heading_deg, speed_kmh, recorded_at, source,
+			SELECT latitude, longitude, heading_deg, speed_kmh, recorded_at, source, origin,
 				fuel_pct, odometer_km, reefer_temp_c, driving_minutes
 			FROM vehicle_positions
 			WHERE vehicle_reg = t.vehicle_reg AND recorded_at >= t.updated_at
@@ -249,6 +254,7 @@ func (a *App) collectLiveVehicles(ctx context.Context, user *auth.SessionUser, v
 			lat, lon, head, spd *float64
 			recAt               *time.Time
 			source              *string
+			origin              *string
 			fuelPct             *float64
 			odometerKm          *float64
 			reeferTempC         *float64
@@ -262,7 +268,7 @@ func (a *App) collectLiveVehicles(ctx context.Context, user *auth.SessionUser, v
 			dispatchedAt        time.Time
 		)
 		if err := rows.Scan(&tripID, &src, &dst, &reg, &srcLat, &srcLon, &dstLat, &dstLon,
-			&lat, &lon, &head, &spd, &recAt, &source,
+			&lat, &lon, &head, &spd, &recAt, &source, &origin,
 			&fuelPct, &odometerKm, &reeferTempC, &drivingMinutes,
 			&cargoWeight, &plannedDistance,
 			&vType, &vStatus,
@@ -304,6 +310,10 @@ func (a *App) collectLiveVehicles(ctx context.Context, user *auth.SessionUser, v
 			lv.RecordedAt = &ts
 			lv.AgeSeconds = &age
 			lv.Source = source
+			lv.PositionOrigin = origin
+			if lv.PositionOrigin == nil || *lv.PositionOrigin == "" {
+				lv.PositionOrigin = source
+			}
 			switch {
 			case age < 60:
 				lv.Freshness = "fresh"

@@ -71,7 +71,9 @@ func (a *App) handleListTripStops(w http.ResponseWriter, r *http.Request) {
 			items = append(items, item)
 		}
 	}
-	httpx.WriteJSON(w, 200, map[string]any{"items": items, "detention": a.detentionSummary(r, id)})
+	summary := a.detentionSummary(r, id)
+	summary["source_events"] = items
+	httpx.WriteJSON(w, 200, map[string]any{"items": items, "detention": summary})
 }
 
 func (a *App) handleTripStopEvent(w http.ResponseWriter, r *http.Request) {
@@ -140,6 +142,9 @@ func (a *App) handleTripStopEvent(w http.ResponseWriter, r *http.Request) {
 			httpx.WriteError(w, r, 500, "INTERNAL_ERROR", "Failed to correct the stop event.", nil)
 			return
 		}
+		a.recordAuditLog(r.Context(), "trip_stop_events", existingID, "correct", user.Email, map[string]any{
+			"trip_id": id, "stop_name": body.StopName, "event_type": body.EventType, "event_time": eventTime.Format(time.RFC3339), "reason": reason,
+		})
 		a.handleListTripStops(w, r)
 		return
 	}
@@ -213,8 +218,26 @@ func (a *App) handleApproveDetention(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, 404, "NOT_FOUND", "Invoice not found.", nil)
 		return
 	}
+	tx, err := a.db.Begin(r.Context())
+	if err != nil {
+		httpx.WriteError(w, r, 500, "INTERNAL_ERROR", "Transaction begin failed.", nil)
+		return
+	}
+	defer tx.Rollback(r.Context())
+	if err := tx.QueryRow(r.Context(), `SELECT trip_id, status FROM invoices WHERE id = $1 FOR UPDATE`, invoiceID).Scan(&tripID, &status); err != nil {
+		httpx.WriteError(w, r, 404, "NOT_FOUND", "Invoice not found.", nil)
+		return
+	}
 	if status != "draft" {
 		httpx.WriteError(w, r, 409, "INVOICE_LOCKED", "Detention can only be added to a draft invoice.", nil)
+		return
+	}
+	var exists int
+	_ = tx.QueryRow(r.Context(), `SELECT COUNT(*) FROM invoice_lines WHERE invoice_id = $1 AND description = 'Detention'`, invoiceID).Scan(&exists)
+	if exists > 0 {
+		_ = tx.Commit(r.Context())
+		rec, _ := a.loadInvoice(r, invoiceID)
+		httpx.WriteJSON(w, 200, rec)
 		return
 	}
 	summary := a.detentionSummary(r, tripID)
@@ -223,19 +246,6 @@ func (a *App) handleApproveDetention(w http.ResponseWriter, r *http.Request) {
 		httpx.WriteError(w, r, 409, "NO_DETENTION", "No billable detention is available for this trip.", nil)
 		return
 	}
-	var exists int
-	_ = a.db.QueryRow(r.Context(), `SELECT COUNT(*) FROM invoice_lines WHERE invoice_id = $1 AND description = 'Detention'`, invoiceID).Scan(&exists)
-	if exists > 0 {
-		rec, _ := a.loadInvoice(r, invoiceID)
-		httpx.WriteJSON(w, 200, rec)
-		return
-	}
-	tx, err := a.db.Begin(r.Context())
-	if err != nil {
-		httpx.WriteError(w, r, 500, "INTERNAL_ERROR", "Transaction begin failed.", nil)
-		return
-	}
-	defer tx.Rollback(r.Context())
 	_, err = tx.Exec(r.Context(), `INSERT INTO invoice_lines (id, invoice_id, description, quantity, unit_amount_minor, amount_minor)
 		VALUES ($1,$2,'Detention',1,$3,$3)`, uuid.NewString(), invoiceID, amount)
 	if err != nil {
@@ -248,9 +258,16 @@ func (a *App) handleApproveDetention(w http.ResponseWriter, r *http.Request) {
 	_, err = tx.Exec(r.Context(), `INSERT INTO detention_charges (trip_id, invoice_id, dwell_minutes, billable_minutes, amount_minor, approved_by)
 		VALUES ($1,$2,$3,$4,$5,$6)`, tripID, invoiceID, dwell, billable, amount, user.Email)
 	if err != nil {
+		_ = tx.Rollback(r.Context())
+		rec, loadErr := a.loadInvoice(r, invoiceID)
+		if loadErr == nil {
+			httpx.WriteJSON(w, 200, rec)
+			return
+		}
 		httpx.WriteError(w, r, 409, "DUPLICATE_DETENTION", "Detention is already approved for this trip.", nil)
 		return
 	}
+	recordAuditLogTx(r.Context(), tx, "invoices", invoiceID, "approve_detention", user.Email, map[string]any{"trip_id": tripID, "amount_minor": amount})
 	if err := tx.Commit(r.Context()); err != nil {
 		httpx.WriteError(w, r, 500, "INTERNAL_ERROR", "Failed to approve detention.", nil)
 		return

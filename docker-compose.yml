@@ -12,6 +12,8 @@ x-backend: &backend
     SIM_ENABLED: ${SIM_ENABLED:-0}
     OSRM_URL: ${OSRM_URL:-http://localhost:5000}
     DOCUMENT_STORAGE_DIR: /data/documents
+    SAMSARA_API_TOKEN: ${SAMSARA_API_TOKEN:-}
+    SAMSARA_WEBHOOK_SECRET: ${SAMSARA_WEBHOOK_SECRET:-}
 
 services:
   postgres:
