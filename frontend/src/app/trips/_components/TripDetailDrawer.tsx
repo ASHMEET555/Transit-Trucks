@@ -318,6 +318,8 @@ export function TripDetailDrawer({ tripId, role, onClose }: TripDetailDrawerProp
                 </div>
               </section>
 
+              <TripStops tripId={trip.id} origin={trip.source_name} destination={trip.destination_name} status={trip.status} role={role} />
+
               <TripPaperwork tripId={trip.id} role={role} />
 
               <section aria-label="Timeline">
@@ -450,6 +452,68 @@ function TripPaperwork({ tripId, role }: { tripId: number; role: string }) {
         <p className="mt-3 text-xs">
           {invoiceId ? <a className="underline" href="/invoices">Open invoice {invoiceId.slice(0, 8)}</a> : "Create a billing draft from Invoices after the trip is completed and the POD is accepted."}
         </p>
+      )}
+    </section>
+  )
+}
+
+function TripStops({ tripId, origin, destination, status, role }: { tripId: number; origin: string; destination: string; status: string; role: string }) {
+  const [items, setItems] = useState<{ stop_name: string; event_type: string; event_time: string }[]>([])
+  const [detention, setDetention] = useState<{ dwell_minutes: number; billable_minutes: number; amount_minor: number; approved: boolean } | null>(null)
+  const [reason, setReason] = useState("")
+  const [message, setMessage] = useState<string | null>(null)
+  const canWrite = role === "Driver" || role === "Admin" || role === "Fleet Manager"
+  const active = status === "Dispatched" || status === "Completed"
+
+  const load = () => {
+    void apiRequest<{ items: { stop_name: string; event_type: string; event_time: string }[]; detention: { dwell_minutes: number; billable_minutes: number; amount_minor: number; approved: boolean } }>(`/trips/${tripId}/stops`)
+      .then((res) => {
+        setItems(res.items || [])
+        setDetention(res.detention)
+      })
+      .catch(() => setItems([]))
+  }
+
+  useEffect(() => { load() }, [tripId])
+
+  async function record(stop_name: string, event_type: "arrival" | "departure") {
+    setMessage(null)
+    try {
+      await apiRequest(`/trips/${tripId}/stops`, {
+        method: "POST",
+        body: { stop_name, event_type, reason: role === "Driver" ? "" : reason },
+      })
+      load()
+    } catch (err) {
+      setMessage(err instanceof ApiError ? err.detail : "Could not record the stop event.")
+    }
+  }
+
+  return (
+    <section aria-label="Stop events">
+      <h3 className="text-sm font-semibold text-foreground">Stop check-in</h3>
+      <p className="mt-1 text-xs text-muted-foreground">Arrival and departure at {origin} and {destination} drive dwell and detention.</p>
+      {message && <p role="alert" className="mt-2 text-xs">{message}</p>}
+      <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+        {items.map((item) => (
+          <li key={`${item.stop_name}-${item.event_type}`}>{item.stop_name} · {item.event_type} · {item.event_time}</li>
+        ))}
+      </ul>
+      {detention && (
+        <p className="mt-2 text-xs">Dwell {detention.dwell_minutes} min · billable {detention.billable_minutes} min · {(detention.amount_minor / 100).toFixed(2)} {detention.approved ? "approved" : "pending finance"}</p>
+      )}
+      {canWrite && active && (
+        <div className="mt-3 space-y-2">
+          {role !== "Driver" && (
+            <input aria-label="Stop correction reason" className="w-full rounded-lg border border-input px-3 py-2 text-sm" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason only if correcting a recorded stop" />
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="secondary" onClick={() => void record(origin, "arrival")}>Arrive origin</Button>
+            <Button type="button" variant="secondary" onClick={() => void record(origin, "departure")}>Depart origin</Button>
+            <Button type="button" variant="secondary" onClick={() => void record(destination, "arrival")}>Arrive destination</Button>
+            <Button type="button" variant="secondary" onClick={() => void record(destination, "departure")}>Depart destination</Button>
+          </div>
+        </div>
       )}
     </section>
   )

@@ -215,6 +215,11 @@ export default function InvoicesPage() {
               </div>
             )}
             <div className="flex flex-wrap gap-2">
+              {canEdit && selected.status === "draft" && (
+                <Button variant="secondary" onClick={() => void apiRequest<Invoice>(`/invoices/${selected.id}/detention`, { method: "POST" }).then((inv) => { setSelected(inv); return load() }).catch((err) => setError(err instanceof ApiError ? err.detail : "Detention could not be approved."))}>
+                  Approve detention line
+                </Button>
+              )}
               {canEdit && selected.status === "draft" && <Button onClick={() => void issue(selected.id)}>Issue</Button>}
               {(selected.status === "issued" || selected.status === "paid") && (
                 <Button variant="secondary" onClick={() => void apiDownload(`/invoices/${selected.id}/pdf`, `${selected.invoice_number || "invoice"}.pdf`)}>
