@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { ArrowRight, Gauge, Navigation } from "lucide-react"
+import { loginHref } from "@/lib/safeNext"
 
 const metrics = [
   { value: "Live", label: "Fleet Telematics" },
@@ -22,20 +23,24 @@ export function Hero() {
           </span>
         </h1>
         <p className="mt-6 max-w-md text-base leading-relaxed text-foreground/70 sm:text-lg">
-          Real-time tracking, route intelligence and predictive maintenance — composed into modular
-          cards your dispatch team actually enjoys using.
+          Dispatch trips, follow simulated truck positions, and close out fuel and expenses from one
+          operations workspace.
         </p>
         <div className="mt-9 flex flex-wrap items-center gap-6">
           <Link
-            href="/login"
+            href={loginHref("/dashboard")}
             className="inline-flex items-center gap-2 rounded-2xl bg-primary px-6 py-3.5 text-sm font-medium text-primary-foreground shadow-[0_12px_30px_-12px_oklch(0.3_0.05_160/0.7)] transition-transform hover:-translate-y-0.5"
           >
             Sign in to TransitOps <ArrowRight className="size-4" aria-hidden="true" />
           </Link>
           <a href="#cover" className="group inline-flex items-center gap-3 text-sm font-medium">
-            Explore Dashboard
+            Explore preview
           </a>
+          <Link href="/live-map" className="text-sm font-medium underline-offset-4 hover:underline">
+            Open live map
+          </Link>
         </div>
+        <p className="mt-5 text-sm text-muted-foreground">The public cards below are preview data. Sign in to use live Go KPIs.</p>
         <dl className="mt-12 grid max-w-md grid-cols-3 gap-4 border-t border-foreground/10 pt-6">
           {metrics.map((m) => (
             <div key={m.label}>

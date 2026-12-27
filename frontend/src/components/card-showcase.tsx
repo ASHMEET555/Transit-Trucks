@@ -3,7 +3,7 @@
 import { useState } from "react"
 import { FleetCard } from "@/components/fleet/fleet-card"
 import type { Category } from "@/components/fleet/types"
-import { showcaseCards, IS_SAMPLE_DATA } from "@/lib/data/sample-fleet"
+import { showcaseCards } from "@/lib/data/sample-fleet"
 import { cn } from "@/lib/utils"
 
 const filters: { value: Category | "all"; label: string }[] = [
@@ -22,11 +22,9 @@ export function CardShowcase() {
 
   return (
     <section id="cards" aria-labelledby="cards-title" className="py-20 lg:py-28">
-      {IS_SAMPLE_DATA && (
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-foreground ring-1 ring-foreground/10">
-          Sample data mode
-        </div>
-      )}
+      <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-foreground ring-1 ring-foreground/10">
+        Preview data — module cards are illustrative until you sign in
+      </div>
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-end">
         <div>
           <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted-foreground">

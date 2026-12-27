@@ -2,6 +2,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { ArrowUpRight } from "lucide-react"
 import { Logo } from "@/components/site-header"
+import { loginHref } from "@/lib/safeNext"
 
 export function CtaFooter() {
   return (
@@ -23,11 +24,16 @@ export function CtaFooter() {
               Enterprise fleet operations, verified telemetry, and strict role security out of the box.
             </p>
             <Link
-              href="/login"
+              href={loginHref("/dashboard")}
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-sand px-6 py-3.5 text-sm font-medium text-foreground transition-transform hover:-translate-y-0.5"
             >
               Sign in to TransitOps <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
+            <div className="mt-4">
+              <Link href="/live-map" className="text-sm font-medium text-primary-foreground/90 underline-offset-4 hover:underline">
+                Open the live freight map
+              </Link>
+            </div>
           </div>
         </div>
       </section>
