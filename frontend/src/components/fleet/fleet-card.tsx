@@ -1,4 +1,5 @@
 import type { ElementType, ReactNode } from 'react'
+import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { CardShell } from './card-shell'
 import {
@@ -54,21 +55,29 @@ export function FleetCard({
   data,
   as,
   className,
+  href,
 }: {
   data: FleetCardData
   as?: ElementType
   className?: string
+  href?: string
 }) {
-  return (
+  const card = (
     <CardShell
       as={as}
       tone={data.tone ?? defaultTone[data.kind]}
       tilt={data.tilt}
       data-kind={data.kind}
       aria-label={data.kind === 'stat' ? data.label : undefined}
-      className={cn(spanClass[data.span ?? 'sm'], className)}
+      className={cn(spanClass[data.span ?? 'sm'], className, href && 'h-full')}
     >
       {render(data)}
     </CardShell>
+  )
+  if (!href) return card
+  return (
+    <Link href={href} className={cn('block min-w-0', spanClass[data.span ?? 'sm'], className)} aria-label={`Open ${data.kind} module`}>
+      {card}
+    </Link>
   )
 }

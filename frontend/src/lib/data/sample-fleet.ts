@@ -1,4 +1,11 @@
-import type { FleetCardData } from "@/components/fleet/types"
+import type {
+  FleetCardData,
+  FuelCardData,
+  MaintenanceCardData,
+  RouteCardData,
+  StatCardData,
+  UtilizationCardData,
+} from "@/components/fleet/types"
 
 export const IS_SAMPLE_DATA = process.env.NEXT_PUBLIC_DATA_MODE === "sample"
 
@@ -19,7 +26,15 @@ const weekDays = [
   { label: "Sun", value: 54 },
 ]
 
-export const coverCards: Record<string, FleetCardData> = {
+export const coverCards: {
+  active: StatCardData
+  ontime: StatCardData
+  idle: StatCardData
+  utilization: UtilizationCardData
+  fuel: FuelCardData
+  route: RouteCardData
+  maintenance: MaintenanceCardData
+} = {
   active: {
     id: "c-active",
     kind: "stat",

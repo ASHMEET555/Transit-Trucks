@@ -63,13 +63,13 @@ function IconBadge({ icon, className }: { icon: IconKey; className?: string }) {
 
 function MoreButton({ label }: { label: string }) {
   return (
-    <button
-      type="button"
-      aria-label={`More options for ${label}`}
-      className="grid size-8 shrink-0 place-items-center rounded-full ring-1 ring-current/15 transition-colors hover:bg-current/10"
+    <span
+      aria-hidden="true"
+      title={`Open ${label}`}
+      className="grid size-8 shrink-0 place-items-center rounded-full ring-1 ring-current/15"
     >
-      <Ellipsis className="size-4" aria-hidden="true" />
-    </button>
+      <Ellipsis className="size-4" />
+    </span>
   )
 }
 
@@ -78,9 +78,7 @@ function CardTitle({ children, action }: { children: React.ReactNode; action?: s
     <header className="flex items-center justify-between gap-3">
       <h3 className="text-[15px] font-medium tracking-tight">{children}</h3>
       {action ? (
-        <a href="#" className="text-xs font-medium opacity-85 transition-opacity hover:opacity-100">
-          {action}
-        </a>
+        <span className="text-xs font-medium opacity-85">{action}</span>
       ) : null}
     </header>
   )
@@ -292,12 +290,9 @@ export function AlertCard({ severity, title, detail, vehicle, time }: AlertCardD
             {vehicle} · {time}
           </span>
         </span>
-        <button
-          type="button"
-          className="shrink-0 rounded-full bg-foreground px-3 py-1.5 font-medium text-background transition-opacity hover:opacity-85"
-        >
-          Acknowledge
-        </button>
+        <span className="shrink-0 rounded-full bg-foreground px-3 py-1.5 font-medium text-background">
+          Open alert
+        </span>
       </footer>
     </>
   )

@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   Archive,
   CarFront,
@@ -271,8 +271,9 @@ function DocLink({ label, url }: { label: string; url?: string | null }) {
   )
 }
 
-export default function VehicleRegistry() {
+export default function VehicleRegistry({ initialReg }: { initialReg?: string | null }) {
   const { currentProfile, isLoaded } = useProfile()
+  const openedReg = useRef<string | null>(null)
   const role = currentProfile?.role || ""
   const allowed = !isLoaded || hasRouteAccess(role, "fleet")
   const canManage = canWrite(role, "fleet")
@@ -382,6 +383,15 @@ export default function VehicleRegistry() {
     setSelectedReg(reg)
     loadDetail(reg)
   }
+
+  useEffect(() => {
+    if (!initialReg || loading) return
+    if (openedReg.current === initialReg) return
+    openedReg.current = initialReg
+    setSearch(initialReg)
+    setSelectedReg(initialReg)
+    void loadDetail(initialReg)
+  }, [initialReg, loading, loadDetail])
 
   function closeDetail() {
     setSelectedReg(null)

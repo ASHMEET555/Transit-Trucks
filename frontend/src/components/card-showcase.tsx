@@ -1,9 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { FleetCard } from "@/components/fleet/fleet-card"
 import type { Category } from "@/components/fleet/types"
-import { showcaseCards } from "@/lib/data/sample-fleet"
+import { cardHref, emptyPreview, fetchOpsPreview, showcaseCardsFromPreview } from "@/lib/ops-preview"
+import { useProfile } from "@/lib/ProfileContext"
+import { loginHref } from "@/lib/safeNext"
 import { cn } from "@/lib/utils"
 
 const filters: { value: Category | "all"; label: string }[] = [
@@ -17,13 +19,29 @@ const filters: { value: Category | "all"; label: string }[] = [
 const kinds = ["stat", "vehicle", "route", "alert", "driver", "maintenance", "fuel", "utilization"]
 
 export function CardShowcase() {
+  const { isAuthenticated } = useProfile()
   const [active, setActive] = useState<Category | "all">("all")
-  const cards = active === "all" ? showcaseCards : showcaseCards.filter((c) => c.category === active)
+  const [source, setSource] = useState(() => showcaseCardsFromPreview(emptyPreview))
+  const [live, setLive] = useState(false)
+  const [failed, setFailed] = useState(false)
+  const cards = active === "all" ? source : source.filter((c) => c.category === active)
+
+  useEffect(() => {
+    void fetchOpsPreview()
+      .then((preview) => {
+        setSource(showcaseCardsFromPreview(preview))
+        setLive(true)
+      })
+      .catch(() => {
+        setLive(false)
+        setFailed(true)
+      })
+  }, [])
 
   return (
     <section id="cards" aria-labelledby="cards-title" className="py-20 lg:py-28">
       <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-foreground ring-1 ring-foreground/10">
-        Preview data — module cards are illustrative until you sign in
+        {live ? "Live module cards from the TransitOps API" : failed ? "Live module cards unavailable" : "Loading live module cards"}
       </div>
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-end">
         <div>
@@ -37,8 +55,7 @@ export function CardShowcase() {
         </div>
         <div>
           <p className="max-w-md text-base leading-relaxed text-foreground/70">
-            Each module is a single polymorphic <code className="rounded bg-card px-1.5 py-0.5 font-mono text-[13px] ring-1 ring-foreground/10">{"<FleetCard />"}</code>{" "}
-            that reads its data shape and renders the right layout, tone and span — drop any of them anywhere.
+            Each module opens the matching operations screen. Sign in to work the live records behind the card.
           </p>
           <ul className="mt-4 flex flex-wrap gap-1.5" aria-label="Supported card kinds">
             {kinds.map((k) => (
@@ -73,7 +90,7 @@ export function CardShowcase() {
         className="mt-8 grid grid-flow-dense auto-rows-[minmax(230px,auto)] gap-4 animate-in fade-in slide-in-from-bottom-2 duration-500 sm:grid-cols-2 lg:grid-cols-4"
       >
         {cards.map((card) => (
-          <FleetCard key={card.id} data={card} />
+          <FleetCard key={card.id} data={card} href={cardHref(card.kind, isAuthenticated, loginHref, card.kind === "vehicle" ? card.plate : undefined)} />
         ))}
       </div>
     </section>

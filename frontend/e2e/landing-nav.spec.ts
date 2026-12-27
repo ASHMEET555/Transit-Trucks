@@ -10,7 +10,10 @@ for (const vp of viewports) {
     await page.setViewportSize({ width: vp.width, height: vp.height })
     await page.goto("/")
     await expect(page.getByRole("heading", { name: /Control your fleet/i })).toBeVisible()
-    await expect(page.getByText(/Preview data/i).first()).toBeVisible()
+    await expect(page.getByText(/Live fleet figures|Loading live fleet figures|Live figures unavailable/i).first()).toBeVisible()
+    await page.getByRole("link", { name: "Open stat module" }).first().click()
+    await expect(page).toHaveURL(/\/login\?next=|\/dashboard/)
+    await page.goto("/")
 
     if (vp.name === "mobile") {
       await page.getByRole("button", { name: "Open navigation" }).click()
