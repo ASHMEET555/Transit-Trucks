@@ -405,6 +405,7 @@ export default function TripsPage() {
           onOpen={(trip) => setDetailId(trip.id)}
           renderActions={renderActions}
           draftEmptyAction={newTripAction}
+          hideRevenue={role === "Driver"}
         />
       ) : (
         <TripTable

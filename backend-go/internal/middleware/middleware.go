@@ -339,11 +339,15 @@ func BodySizeLimit(maxBytes int64) func(http.Handler) http.Handler {
 	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			if r.ContentLength > maxBytes {
-				httpx.WriteError(w, r, http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE", "Request payload exceeds maximum size limit of 1 MB.", nil)
+			limit := maxBytes
+			if r.Method == http.MethodPost && r.URL.Path == "/api/v1/documents" {
+				limit = 12 * 1024 * 1024
+			}
+			if r.ContentLength > limit {
+				httpx.WriteError(w, r, http.StatusRequestEntityTooLarge, "PAYLOAD_TOO_LARGE", "Request payload exceeds maximum size limit.", nil)
 				return
 			}
-			r.Body = http.MaxBytesReader(w, r.Body, maxBytes)
+			r.Body = http.MaxBytesReader(w, r.Body, limit)
 			next.ServeHTTP(w, r)
 		})
 	}

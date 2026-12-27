@@ -118,7 +118,7 @@ export function TripTable({
               </TableRow>
             ) : (
               trips.map((trip) => (
-                <TableRow key={trip.id}>
+                <TableRow key={trip.id} className="cursor-pointer" onClick={() => onOpen(trip)}>
                   <TableCell>
                     <button
                       type="button"
@@ -149,7 +149,7 @@ export function TripTable({
                     <StatusBadge status={trip.status} />
                   </TableCell>
                   <TableCell>
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2" onClick={(event) => event.stopPropagation()}>
                       <Button
                         variant="secondary"
                         size="sm"

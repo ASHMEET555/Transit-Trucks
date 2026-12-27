@@ -11,6 +11,7 @@ x-backend: &backend
     JOB_SECRET: ${JOB_SECRET:-}
     SIM_ENABLED: ${SIM_ENABLED:-0}
     OSRM_URL: ${OSRM_URL:-http://localhost:5000}
+    DOCUMENT_STORAGE_DIR: /data/documents
 
 services:
   postgres:
@@ -36,6 +37,8 @@ services:
 
   backend-go:
     <<: *backend
+    volumes:
+      - go_documents:/data/documents
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -87,5 +90,6 @@ services:
 
 volumes:
   go_postgres:
+  go_documents:
   caddy_data:
   caddy_config:

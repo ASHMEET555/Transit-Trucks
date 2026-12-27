@@ -15,16 +15,19 @@ interface TripBoardProps {
   onOpen: (trip: Trip) => void
   renderActions: (trip: Trip) => ReactNode
   draftEmptyAction: ReactNode
+  hideRevenue?: boolean
 }
 
 function TripCard({
   trip,
   onOpen,
   actions,
+  hideRevenue,
 }: {
   trip: Trip
   onOpen: () => void
   actions: ReactNode
+  hideRevenue?: boolean
 }) {
   return (
     <CardShell
@@ -60,12 +63,14 @@ function TripCard({
             {formatNumber(trip.cargo_weight)} kg
           </dd>
         </div>
+        {!hideRevenue && (
         <div className="flex justify-between gap-2">
           <dt>Revenue</dt>
           <dd className="tabular-nums text-foreground">
             ${formatNumber(trip.revenue)}
           </dd>
         </div>
+        )}
       </dl>
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="secondary" onClick={onOpen}>
@@ -101,6 +106,7 @@ export function TripBoard({
   onOpen,
   renderActions,
   draftEmptyAction,
+  hideRevenue,
 }: TripBoardProps) {
   return (
     <div
@@ -147,6 +153,7 @@ export function TripBoard({
                       trip={trip}
                       onOpen={() => onOpen(trip)}
                       actions={renderActions(trip)}
+                      hideRevenue={hideRevenue}
                     />
                   ))}
                 </div>

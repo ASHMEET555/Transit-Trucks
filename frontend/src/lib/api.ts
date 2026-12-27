@@ -1,6 +1,8 @@
 import { BACKEND_URL } from "@/data/data"
 import { getOrCreateActionIdempotencyKey } from "./idempotency"
 
+export { BACKEND_URL }
+
 export class ApiError extends Error {
   status: number
   detail: string
@@ -130,6 +132,78 @@ export async function apiRequest<T = unknown>(
   const text = await response.text()
   if (!text) return undefined as T
   return JSON.parse(text) as T
+}
+
+export async function apiUpload<T = unknown>(
+  path: string,
+  formData: FormData,
+  actionId?: string,
+): Promise<T> {
+  const headers: Record<string, string> = {
+    "Idempotency-Key": getOrCreateActionIdempotencyKey(actionId),
+  }
+  let normalizedPath = path
+  if (BACKEND_URL.endsWith("/api/v1") && normalizedPath.startsWith("/api/v1/")) {
+    normalizedPath = normalizedPath.slice("/api/v1".length)
+  }
+  const url = `${BACKEND_URL}${normalizedPath.startsWith("/") ? "" : "/"}${normalizedPath}`
+  const response = await fetch(url, {
+    method: "POST",
+    headers,
+    body: formData,
+    credentials: "include",
+  })
+  if (!response.ok) {
+    let detail = `Request failed (${response.status})`
+    let code: string | undefined
+    try {
+      const data = await response.json()
+      if (data.detail) detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail)
+      if (data.code) code = data.code
+    } catch {
+      // ignore
+    }
+    throw new ApiError(response.status, detail, code)
+  }
+  return response.json() as Promise<T>
+}
+
+export function documentDownloadUrl(id: string): string {
+  return `${BACKEND_URL}/documents/${id}/download`
+}
+
+export async function apiDownload(path: string, filename: string): Promise<void> {
+  let normalizedPath = path
+  if (BACKEND_URL.endsWith("/api/v1") && normalizedPath.startsWith("/api/v1/")) {
+    normalizedPath = normalizedPath.slice("/api/v1".length)
+  }
+  const url = `${BACKEND_URL}${normalizedPath.startsWith("/") ? "" : "/"}${normalizedPath}`
+  const response = await fetch(url, { credentials: "include" })
+  if (!response.ok) {
+    throw new ApiError(response.status, `Download failed (${response.status})`)
+  }
+  const blob = await response.blob()
+  const href = URL.createObjectURL(blob)
+  const link = document.createElement("a")
+  link.href = href
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(href)
+}
+
+export async function apiBlobUrl(path: string): Promise<string> {
+  let normalizedPath = path
+  if (BACKEND_URL.endsWith("/api/v1") && normalizedPath.startsWith("/api/v1/")) {
+    normalizedPath = normalizedPath.slice("/api/v1".length)
+  }
+  const url = `${BACKEND_URL}${normalizedPath.startsWith("/") ? "" : "/"}${normalizedPath}`
+  const response = await fetch(url, { credentials: "include" })
+  if (!response.ok) {
+    throw new ApiError(response.status, `Preview failed (${response.status})`)
+  }
+  return URL.createObjectURL(await response.blob())
 }
 
 export async function loginRequest(

@@ -49,6 +49,12 @@ type PaginatedResponse[T any] struct {
 	NextCursor *string `json:"next_cursor"`
 }
 
+func redactTripForRole(role string, t *trip) {
+	if role == "Driver" {
+		t.Revenue = 0
+	}
+}
+
 type trip struct {
 	ID              int      `json:"id"`
 	SourceName      string   `json:"source_name"`

@@ -544,5 +544,6 @@ func (a *App) handleGetTrip(w http.ResponseWriter, r *http.Request) {
 		t.CompletedAt = &cAt
 	}
 
+	redactTripForRole(user.Role, &t)
 	httpx.WriteJSON(w, http.StatusOK, t)
 }

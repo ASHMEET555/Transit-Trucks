@@ -5,6 +5,9 @@
 	handle /readyz {
 		reverse_proxy backend-go:8000
 	}
+	handle /healthz {
+		reverse_proxy backend-go:8000
+	}
 	handle {
 		reverse_proxy frontend:3000
 	}

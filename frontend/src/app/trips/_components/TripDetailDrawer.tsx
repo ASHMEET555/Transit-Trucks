@@ -19,7 +19,7 @@ import {
   DrawerHeader,
   DrawerTitle,
 } from "@/components/Drawer"
-import { ApiError, apiRequest, extractItems } from "@/lib/api"
+import { ApiError, apiRequest, apiUpload, extractItems } from "@/lib/api"
 import { SectionIcon } from "./chrome"
 import { StatusBadge } from "./StatusBadge"
 import {
@@ -195,7 +195,7 @@ export function TripDetailDrawer({ tripId, role, onClose }: TripDetailDrawerProp
               <div className="flex items-center gap-2">
                 <StatusBadge status={trip.status} />
                 <span className="text-sm tabular-nums text-muted-foreground">
-                  ${formatNumber(trip.revenue)} · {formatNumber(trip.planned_distance)} km planned
+                  {role !== "Driver" ? `$${formatNumber(trip.revenue)} · ` : ""}{formatNumber(trip.planned_distance)} km planned
                 </span>
               </div>
 
@@ -223,12 +223,14 @@ export function TripDetailDrawer({ tripId, role, onClose }: TripDetailDrawerProp
                       {formatNumber(trip.cargo_weight)} kg
                     </dd>
                   </div>
-                  <div className="rounded-2xl border border-border bg-muted px-3 py-2">
-                    <dt className="text-xs text-muted-foreground">Revenue</dt>
-                    <dd className="tabular-nums text-foreground">
-                      ${formatNumber(trip.revenue)}
-                    </dd>
-                  </div>
+                  {role !== "Driver" && (
+                    <div className="rounded-2xl border border-border bg-muted px-3 py-2">
+                      <dt className="text-xs text-muted-foreground">Revenue</dt>
+                      <dd className="tabular-nums text-foreground">
+                        ${formatNumber(trip.revenue)}
+                      </dd>
+                    </div>
+                  )}
                 </dl>
               </section>
 
@@ -316,6 +318,8 @@ export function TripDetailDrawer({ tripId, role, onClose }: TripDetailDrawerProp
                 </div>
               </section>
 
+              <TripPaperwork tripId={trip.id} role={role} />
+
               <section aria-label="Timeline">
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
                   <SectionIcon icon={audit.kind === "ready" ? RiFileListLine : RiTimeLine} />
@@ -382,5 +386,71 @@ export function TripDetailDrawer({ tripId, role, onClose }: TripDetailDrawerProp
         </DrawerBody>
       </DrawerContent>
     </Drawer>
+  )
+}
+
+function TripPaperwork({ tripId, role }: { tripId: number; role: string }) {
+  const [docs, setDocs] = useState<{ id: string; doc_type: string; review_status: string; review_notes?: string; original_filename: string }[]>([])
+  const [invoiceId, setInvoiceId] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    void apiRequest<{ items: { id: string; doc_type: string; review_status: string; review_notes?: string; original_filename: string }[] }>(`/documents?trip_id=${tripId}`)
+      .then((res) => setDocs(res.items || []))
+      .catch(() => setDocs([]))
+    if (role === "Admin" || role === "Financial Analyst" || role === "Fleet Manager") {
+      void apiRequest<{ items: { id: string; trip_id: number }[] }>("/invoices")
+        .then((res) => setInvoiceId(res.items.find((item) => item.trip_id === tripId)?.id || null))
+        .catch(() => setInvoiceId(null))
+    }
+  }, [tripId, role])
+
+  async function upload(docType: "bol" | "pod", file: File | undefined) {
+    if (!file) return
+    const data = new FormData()
+    data.set("doc_type", docType)
+    data.set("trip_id", String(tripId))
+    data.set("file", file)
+    try {
+      await apiUpload("/documents", data, `${docType}-${tripId}-${file.name}`)
+      const res = await apiRequest<{ items: typeof docs }>(`/documents?trip_id=${tripId}`)
+      setDocs(res.items || [])
+      setMessage(`${docType.toUpperCase()} uploaded. Dispatch will review it before billing.`)
+    } catch (err) {
+      setMessage(err instanceof ApiError ? err.detail : "Upload failed.")
+    }
+  }
+
+  return (
+    <section aria-label="Paperwork">
+      <h3 className="text-sm font-semibold text-foreground">BOL and POD</h3>
+      <p className="mt-1 text-xs text-muted-foreground">Assigned drivers can upload delivery paperwork from this trip.</p>
+      {message && <p className="mt-2 text-xs text-muted-foreground">{message}</p>}
+      <ul className="mt-2 space-y-1 text-sm">
+        {docs.map((doc) => (
+          <li key={doc.id}>
+            {doc.doc_type.toUpperCase()} · {doc.original_filename} · {doc.review_status}
+            {doc.review_status === "rejected" && doc.review_notes ? ` · ${doc.review_notes}` : ""}
+          </li>
+        ))}
+      </ul>
+      {(role === "Driver" || role === "Admin" || role === "Fleet Manager") && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <label className="text-xs">
+            Upload BOL
+            <input aria-label="Upload BOL" className="mt-1 block w-full text-xs" type="file" accept=".pdf,image/jpeg,image/png" onChange={(e) => void upload("bol", e.target.files?.[0])} />
+          </label>
+          <label className="text-xs">
+            Upload POD
+            <input aria-label="Upload POD" className="mt-1 block w-full text-xs" type="file" accept=".pdf,image/jpeg,image/png" onChange={(e) => void upload("pod", e.target.files?.[0])} />
+          </label>
+        </div>
+      )}
+      {(role === "Admin" || role === "Financial Analyst" || role === "Fleet Manager") && (
+        <p className="mt-3 text-xs">
+          {invoiceId ? <a className="underline" href="/invoices">Open invoice {invoiceId.slice(0, 8)}</a> : "Create a billing draft from Invoices after the trip is completed and the POD is accepted."}
+        </p>
+      )}
+    </section>
   )
 }
