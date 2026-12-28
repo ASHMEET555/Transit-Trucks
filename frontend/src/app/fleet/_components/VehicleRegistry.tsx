@@ -54,6 +54,7 @@ type ApiVehicle = {
   acquisition_cost: number
   status: string
   is_active?: boolean
+  demo_profile?: Record<string, string> | null
   photo_url?: string | null
   insurance_copy_url?: string | null
   fitness_cert_url?: string | null
@@ -1370,67 +1371,70 @@ export default function VehicleRegistry({ initialReg }: { initialReg?: string | 
                     className="h-44 w-full rounded-2xl object-cover"
                   />
                 ) : null}
+                {drawerVehicle.demo_profile && (
+                  <p className="text-xs font-medium text-muted-foreground">Sample registration and insurance details</p>
+                )}
                 <dl className="grid grid-cols-2 gap-4 text-sm">
                   <div>
                     <dt className="text-muted-foreground">Fuel type</dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      <OptionalText value={drawerVehicle.fuel_type} />
+                      <OptionalText value={drawerVehicle.fuel_type ?? drawerVehicle.demo_profile?.fuel_type} />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">RTO name</dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      <OptionalText value={drawerVehicle.rto_name} />
+                      <OptionalText value={drawerVehicle.rto_name ?? drawerVehicle.demo_profile?.rto_name} />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Owner name</dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      <OptionalText value={drawerVehicle.owner_name} />
+                      <OptionalText value={drawerVehicle.owner_name ?? drawerVehicle.demo_profile?.owner_name} />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Owner contact</dt>
                     <dd className="mt-1 font-medium tabular-nums text-foreground">
-                      <OptionalText value={drawerVehicle.owner_contact_number} />
+                      <OptionalText value={drawerVehicle.owner_contact_number ?? drawerVehicle.demo_profile?.owner_contact_number} />
                     </dd>
                   </div>
                   <div className="col-span-2">
                     <dt className="text-muted-foreground">Owner address</dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      <OptionalText value={drawerVehicle.owner_address} />
+                      <OptionalText value={drawerVehicle.owner_address ?? drawerVehicle.demo_profile?.owner_address} />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Insurance policy</dt>
                     <dd className="mt-1 font-medium text-foreground">
                       <OptionalText
-                        value={drawerVehicle.insurance_policy_number}
+                        value={drawerVehicle.insurance_policy_number ?? drawerVehicle.demo_profile?.insurance_policy_number}
                       />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">RC expiry</dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      <ExpiryValue date={drawerVehicle.rc_expiry_date} />
+                      <ExpiryValue date={drawerVehicle.rc_expiry_date ?? drawerVehicle.demo_profile?.rc_expiry_date} />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Insurance expiry</dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      <ExpiryValue date={drawerVehicle.insurance_expiry_date} />
+                      <ExpiryValue date={drawerVehicle.insurance_expiry_date ?? drawerVehicle.demo_profile?.insurance_expiry_date} />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Fitness expiry</dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      <ExpiryValue date={drawerVehicle.fitness_expiry_date} />
+                      <ExpiryValue date={drawerVehicle.fitness_expiry_date ?? drawerVehicle.demo_profile?.fitness_expiry_date} />
                     </dd>
                   </div>
                   <div>
                     <dt className="text-muted-foreground">Pollution expiry</dt>
                     <dd className="mt-1 font-medium text-foreground">
-                      <ExpiryValue date={drawerVehicle.pollution_expiry_date} />
+                      <ExpiryValue date={drawerVehicle.pollution_expiry_date ?? drawerVehicle.demo_profile?.pollution_expiry_date} />
                     </dd>
                   </div>
                   <DocLink

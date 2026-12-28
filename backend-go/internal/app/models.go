@@ -2,14 +2,15 @@ package app
 
 // These mirror the JSON contracts consumed by the existing Next.js frontend and API spec.
 type vehicle struct {
-	RegistrationNumber string  `json:"registration_number"`
-	Model              string  `json:"model"`
-	Type               string  `json:"type"`
-	MaxLoadCapacity    float64 `json:"max_load_capacity"`
-	Odometer           float64 `json:"odometer"`
-	AcquisitionCost    float64 `json:"acquisition_cost"`
-	Status             string  `json:"status"`
-	IsActive           bool    `json:"is_active"`
+	DemoProfile        map[string]string `json:"demo_profile,omitempty" db:"demo_profile"`
+	RegistrationNumber string            `json:"registration_number"`
+	Model              string            `json:"model"`
+	Type               string            `json:"type"`
+	MaxLoadCapacity    float64           `json:"max_load_capacity"`
+	Odometer           float64           `json:"odometer"`
+	AcquisitionCost    float64           `json:"acquisition_cost"`
+	Status             string            `json:"status"`
+	IsActive           bool              `json:"is_active"`
 }
 
 type updateVehicleRequest struct {

@@ -780,7 +780,7 @@ func (a *App) vehicles(w http.ResponseWriter, r *http.Request) {
 	}
 
 	query := `
-		SELECT registration_number, model, type, max_load_capacity, odometer, acquisition_cost, status, is_active
+		SELECT registration_number, model, type, max_load_capacity, odometer, acquisition_cost, status, is_active, demo_profile
 		FROM vehicles
 		WHERE ($1::text = '' OR registration_number > $1)
 		  AND ($2::text = '' OR type = $2)
@@ -814,9 +814,9 @@ func (a *App) vehicle(w http.ResponseWriter, r *http.Request) {
 	reg := r.PathValue("reg")
 	var v vehicle
 	err := a.db.QueryRow(r.Context(),
-		`SELECT registration_number, model, type, max_load_capacity, odometer, acquisition_cost, status, is_active
+		`SELECT registration_number, model, type, max_load_capacity, odometer, acquisition_cost, status, is_active, demo_profile
 		 FROM vehicles WHERE registration_number = $1`, reg).
-		Scan(&v.RegistrationNumber, &v.Model, &v.Type, &v.MaxLoadCapacity, &v.Odometer, &v.AcquisitionCost, &v.Status, &v.IsActive)
+		Scan(&v.RegistrationNumber, &v.Model, &v.Type, &v.MaxLoadCapacity, &v.Odometer, &v.AcquisitionCost, &v.Status, &v.IsActive, &v.DemoProfile)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusNotFound, "NOT_FOUND", "Vehicle not found", nil)
 		return
@@ -937,9 +937,9 @@ func (a *App) updateVehicle(w http.ResponseWriter, r *http.Request) {
 
 	var v vehicle
 	err = tx.QueryRow(r.Context(),
-		`SELECT registration_number, model, type, max_load_capacity, odometer, acquisition_cost, status, is_active
+		`SELECT registration_number, model, type, max_load_capacity, odometer, acquisition_cost, status, is_active, demo_profile
 		 FROM vehicles WHERE registration_number = $1 FOR UPDATE`, reg).
-		Scan(&v.RegistrationNumber, &v.Model, &v.Type, &v.MaxLoadCapacity, &v.Odometer, &v.AcquisitionCost, &v.Status, &v.IsActive)
+		Scan(&v.RegistrationNumber, &v.Model, &v.Type, &v.MaxLoadCapacity, &v.Odometer, &v.AcquisitionCost, &v.Status, &v.IsActive, &v.DemoProfile)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusNotFound, "NOT_FOUND", "Vehicle not found", nil)
 		return
@@ -1358,7 +1358,7 @@ func (a *App) updateDriver(w http.ResponseWriter, r *http.Request) {
 	err = tx.QueryRow(r.Context(),
 		`SELECT license_number, name, license_category, license_expiry_date::text, contact_number, safety_score, status, is_active
 		 FROM drivers WHERE license_number = $1 FOR UPDATE`, license).
-		Scan(&v.LicenseNumber, &v.Name, &v.LicenseCategory, &v.LicenseExpiryDate, &v.ContactNumber, &v.SafetyScore, &v.Status, &v.IsActive)
+		Scan(&v.LicenseNumber, &v.Name, &v.LicenseCategory, &v.LicenseExpiryDate, &v.ContactNumber, &v.SafetyScore, &v.Status, &v.IsActive, &v.DemoProfile)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusNotFound, "NOT_FOUND", "Driver profile not found", nil)
 		return
