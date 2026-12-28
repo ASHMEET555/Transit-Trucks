@@ -1358,7 +1358,7 @@ func (a *App) updateDriver(w http.ResponseWriter, r *http.Request) {
 	err = tx.QueryRow(r.Context(),
 		`SELECT license_number, name, license_category, license_expiry_date::text, contact_number, safety_score, status, is_active
 		 FROM drivers WHERE license_number = $1 FOR UPDATE`, license).
-		Scan(&v.LicenseNumber, &v.Name, &v.LicenseCategory, &v.LicenseExpiryDate, &v.ContactNumber, &v.SafetyScore, &v.Status, &v.IsActive, &v.DemoProfile)
+		Scan(&v.LicenseNumber, &v.Name, &v.LicenseCategory, &v.LicenseExpiryDate, &v.ContactNumber, &v.SafetyScore, &v.Status, &v.IsActive)
 	if err != nil {
 		httpx.WriteError(w, r, http.StatusNotFound, "NOT_FOUND", "Driver profile not found", nil)
 		return
