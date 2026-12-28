@@ -67,3 +67,12 @@ Record p95 from a dedicated run. Local numbers in `docs/PERFORMANCE.md` are not 
 | Database | Compose volume `go_postgres` | `transitops_staging_postgres` |
 | Seed | Allowed | Setup only, with `ENV=local` for the seed command |
 | Public deploy | Not required | You publish the staging host |
+
+## Hosted haulline demo
+
+- Frontend: [haulline.ashmeet.tech](https://haulline.ashmeet.tech), served by Amplify Gen 3 in ap-south-1.
+- API readiness: [api-haulline.ashmeet.tech/readyz](https://api-haulline.ashmeet.tech/readyz).
+- Amplify builds the frontend directory from launch on push. The Go backend is updated separately on the haulline-backend EC2 instance.
+- PostgreSQL and uploaded documents use persistent Docker volumes. The server, simulator, database and HTTPS gateway restart with Docker. Keep the instance running while sharing the demo.
+- Use AWS Systems Manager Session Manager to administer the backend. The deployment environment lives in /etc/haulline.env and is readable only by root. The seed credentials are for the hosted sample database.
+- A dedicated OSRM endpoint can provide road-following routes. Until one is configured, the seed and simulator use approximate routes.
