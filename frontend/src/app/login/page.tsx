@@ -9,6 +9,11 @@ import { useProfile } from "@/lib/ProfileContext"
 import { COMPANIES, WORKSPACES } from "@/config/workspaces"
 import { safeNextPath } from "@/lib/safeNext"
 
+const hostedDemo = process.env.NEXT_PUBLIC_ENABLE_DEMO_SIGN_IN === "true"
+const demoAccount = hostedDemo
+  ? { email: "demo@haulline.ashmeet.tech", password: "HaullineDemo2026!" }
+  : { email: "fleet@transitops.com", password: "TransitOps2026!" }
+
 const ROLES = [
   "Admin",
   "Fleet Manager",
@@ -48,7 +53,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [currentSlide, setCurrentSlide] = useState(0)
-  const [demoEnabled, setDemoEnabled] = useState(process.env.NEXT_PUBLIC_ENABLE_DEMO_SIGN_IN === "true")
+  const [demoEnabled, setDemoEnabled] = useState(hostedDemo)
 
   useEffect(() => {
     if (["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) {
@@ -159,12 +164,12 @@ export default function LoginPage() {
                 <button
                   type="button"
                   disabled={loading}
-                  onClick={() => void signIn("fleet@transitops.com", "TransitOps2026!", "Fleet Manager", true)}
+                  onClick={() => void signIn(demoAccount.email, demoAccount.password, "Fleet Manager", true)}
                   className="w-full rounded-lg bg-[#a52432] px-4 py-3 text-sm font-semibold text-white hover:bg-[#88202b] disabled:opacity-50"
                 >
                   Sign in with demo
                 </button>
-                <p className="mt-2 text-center text-xs text-muted-foreground">Explore the sample fleet as a Fleet Manager.</p>
+                <p className="mt-2 text-center text-xs text-muted-foreground">{hostedDemo ? "Explore the sample fleet with read-only Fleet Manager access." : "Explore the sample fleet as a Fleet Manager."}</p>
               </section>
             )}
 
@@ -253,7 +258,7 @@ export default function LoginPage() {
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="name@transitops.com"
+                  placeholder="name@example.com"
                   className="w-full rounded-lg border border-input bg-background px-3.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring"
                 />
               </div>

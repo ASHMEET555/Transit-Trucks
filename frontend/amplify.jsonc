@@ -2,7 +2,7 @@
   "name": "haulline",
   "deploy": {
     "install": "npm ci",
-    "build": "NEXT_PUBLIC_API_URL=https://api-haulline.ashmeet.tech/api/v1 npx --yes @aws-amplifygen3/adapter-nextjs@1.1.1",
+    "build": "NEXT_PUBLIC_ENABLE_DEMO_SIGN_IN=true NEXT_PUBLIC_API_URL=https://api-haulline.ashmeet.tech/api/v1 npx --yes @aws-amplifygen3/adapter-nextjs@1.1.1",
     "output_directory": ".amplify"
   }
 }

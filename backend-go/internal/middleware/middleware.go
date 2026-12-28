@@ -463,6 +463,10 @@ func Auth(db *pgxpool.Pool) func(http.Handler) http.Handler {
 			if token != "" {
 				user, err := auth.ValidateSession(r.Context(), db, token)
 				if err == nil && user != nil {
+					if !demoRequestAllowed(user.Email, r.Method, r.URL.Path) {
+						httpx.WriteError(w, r, http.StatusForbidden, "DEMO_READ_ONLY", "The public demo can explore records. Sign in with a fleet account to make changes.", nil)
+						return
+					}
 					r = r.WithContext(WithUser(r.Context(), user))
 					SetLogUser(r.Context(), user.ID, user.Role)
 				}
@@ -470,6 +474,14 @@ func Auth(db *pgxpool.Pool) func(http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 		})
 	}
+}
+
+// demoRequestAllowed protects the shared sample workspace even if a visitor calls the API directly.
+func demoRequestAllowed(email, method, path string) bool {
+	if !strings.EqualFold(email, "demo@haulline.ashmeet.tech") || method == http.MethodGet || method == http.MethodHead || method == http.MethodOptions {
+		return true
+	}
+	return method == http.MethodPost && (path == "/api/v1/auth/login" || path == "/api/v1/auth/logout" || path == "/api/v1/realtime/ticket")
 }
 
 // 9. RBAC guard middleware
