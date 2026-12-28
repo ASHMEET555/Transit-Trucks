@@ -1,0 +1,8 @@
+{
+  "name": "haulline",
+  "deploy": {
+    "install": "npm ci",
+    "build": "NEXT_PUBLIC_API_URL=https://api-haulline.ashmeet.tech/api/v1 npx --yes @aws-amplifygen3/adapter-nextjs",
+    "output_directory": ".amplify"
+  }
+}
