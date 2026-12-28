@@ -57,6 +57,12 @@ export default function LoginPage() {
 
   useEffect(() => {
     const { hostname } = window.location
+    if (hostname === "haulline.amplify.app" || hostname.endsWith("--haulline.amplify.app")) {
+      const canonical = new URL("/login", "https://haulline.ashmeet.tech")
+      canonical.search = window.location.search
+      window.location.replace(canonical)
+      return
+    }
     if (hostname === "haulline.ashmeet.tech") {
       setDemoAccount(HOSTED_DEMO)
     } else if (["localhost", "127.0.0.1", "[::1]"].includes(hostname)) {
