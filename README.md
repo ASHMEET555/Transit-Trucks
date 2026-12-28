@@ -1,44 +1,63 @@
 # haulline
 
-Planned hosted demo: [haulline.ashmeet.tech](https://haulline.ashmeet.tech).
+**Fleet operations software for trucking carriers.** Manage trucks, drivers, and loads from dispatch through billing and driver pay.
 
-haulline is a fleet-operations prototype built on Next.js, Go and PostgreSQL. In the demo, dispatchers manage drivers and vehicles, run trips through dispatch and closeout, and follow simulated truck positions on the live freight map.
+[**Open haulline**](https://haulline.ashmeet.tech/) · [Sign in](https://haulline.ashmeet.tech/login) · [Explore features](#product-features) · [View architecture](#system-architecture)
 
-## Start the demo
+![haulline Fleet Operations dashboard with a live freight map, fleet counts, and an attention queue](docs/product/fleet-operations.jpg)
 
-Run these commands from the repository root using Docker Compose. Use a fresh demo database. The seed command replaces operational sample records.
+## Product features
 
-1. Copy `deploy/demo.env.example` to `deploy/demo.env` and set the database password, session secret and demo login password. Use a URL-safe database password and a session secret of at least 32 bytes.
-2. Start the application.
-
-   ```sh
-   docker compose --env-file deploy/demo.env up -d --build
-   docker compose --env-file deploy/demo.env --profile demo run --rm seed
-   docker compose --env-file deploy/demo.env --profile demo up -d simulator
-   ```
-
-3. Open [haulline](http://localhost:8080). Sign in as `fleet@transitops.com` and select **Fleet Manager**, or use `admin@transitops.com` and select **Admin** to show audit and user administration. Use the password you set in `SEED_PASSWORD`.
-4. Open [Live freight map](http://localhost:8080/live-map), select a vehicle, and inspect its progress and dispatch brief. The simulator posts positions every two seconds. Dashed lines indicate approximate geometry when a road route is unavailable.
-
-Readiness is available at [the gateway health endpoint](http://localhost:8080/readyz). Compose applies PostgreSQL migrations before Go starts. Caddy proxies browser requests and WebSocket upgrades to the same API origin.
-
-For a hosted demo, use an isolated database and run the seed command during setup with the seeded password set and `ENV=local` for that command only. Run the application with `TRANSITOPS_ENV=production`, the public HTTPS URL in `PUBLIC_ORIGIN`, and fresh `SESSION_SECRET`, `METRICS_TOKEN`, and `JOB_SECRET` values. Set `COOKIE_DOMAIN` to the demo hostname. Configure `CADDY_SITE` and `GATEWAY_BIND` as shown in the example, or terminate TLS with your hosting provider and forward traffic to Caddy. Keep the database and Go/Next.js ports private. Limit access to invited demo users. Staging steps, the isolated Compose project, and the hosted smoke script are in [Staging deployment](docs/STAGING_DEPLOY.md).
-
-## Workflows
-
-| Workflow | What to show |
+| | |
 | --- | --- |
-| Dispatch | Vehicle–driver suggestions, trip creation, dispatch, cancellation and completion |
-| Live tracking | Route geometry, position freshness, source, distance and estimated arrival |
-| Exceptions | Fuel, temperature, speed, driving-time and route signals with a reviewable dispatch brief |
-| Registry and compliance | Vehicles, drivers, licensing, maintenance orders and availability |
-| Finance and reporting | Trip expenses, dashboard KPIs, analytics and report exports |
-| Document intake | Rate confirmation upload, extraction review, and a linked draft trip |
-| Delivery paperwork | Assigned-driver BOL/POD upload and dispatch review before billing |
-| Invoicing | Draft, issue, PDF packet, and manual payment recording |
-| Driver settlements | Pay rules, period preview, approval, and statement CSV |
-| Administration | Account creation and activation, notifications and audit history |
+| **Fleet operations**<br>See dispatched and draft trips, available vehicles, completion rates, and the issues that need attention. | **Dispatch and trip management**<br>Assign vehicles and drivers, dispatch loads, and manage trips from the board or searchable register. |
+| **Live freight map**<br>Find trucks, inspect route progress and GPS freshness, and review exceptions such as low fuel or route deviations. | **Customer tracking**<br>Share a shipment status link with customers. Set its expiry or revoke it when access is no longer needed. |
+| **Document intake**<br>Upload rate confirmations, bills of lading, and proof of delivery. Review extracted fields and use approved rate confirmations to create draft trips. | **Delivery and detention**<br>Record stop arrivals and departures, review proof of delivery, and approve eligible detention charges for billing. |
+| **Invoicing and receivables**<br>Prepare and issue invoices, download PDF packets, record partial or full payments, and export receivables. | **Driver settlements**<br>Configure pay rules, preview pay for a period, approve settlement runs, and export statements. |
+| **Fleet and client records**<br>Manage vehicles, drivers, clients, maintenance work, licensing dates, and availability. | **Costs, reports, and controls**<br>Track fuel and maintenance expenses, compare cost per kilometre, export reports, and review account permissions and audit history. |
 
-The demo uses a simulator and a rules-based dispatch brief. The live map also shows a read-only exception assistant that cites the trip, route, rule, and position timestamp, flags stale GPS, and keeps message, reroute, and reassignment behind operator approval. The client directory is stored in PostgreSQL and served by the Go API. Ledger fields on a client are directory metadata only; they do not post balances or expenses. ELD/device intake, customer tracking links, broker covering, factoring and a hosted model provider are extension points. The five-minute carrier launch path is in [Launch demo](docs/LAUNCH_DEMO.md).
+## Use haulline
 
-See [Interview walkthrough](docs/INTERVIEW_DEMO.md) for a demo script, architecture notes, product comparison and AI roadmap. See [Simulator](backend-go/docs/SIMULATOR.md), [OSRM](backend-go/docs/OSRM.md), and the [API contract](api/openapi.yaml) for implementation details.
+1. [Open the hosted app](https://haulline.ashmeet.tech/login) and sign in with the role assigned to your account. For a new account, ask your workspace administrator to provision access.
+2. Start in **Fleet Operations** for the fleet snapshot, live map, and attention queue. Open **Trips** to manage assigned loads or **Fleet** to view vehicles, drivers, and maintenance.
+3. Use **Documents** for shipment paperwork and **Finance** for invoices, receivables, and settlements, according to your role.
+
+## System architecture
+
+```mermaid
+flowchart TB
+    User["Fleet teams, drivers and finance"] --> Web["Next.js web app · AWS Amplify"]
+    Customer["Customers with a tracking link"] --> Web
+
+    Web -->|"HTTPS requests and WebSocket updates"| Gateway["Caddy HTTPS gateway · AWS EC2"]
+
+    subgraph Backend["AWS EC2 · Application services"]
+        Gateway --> API["Go API · Sessions, roles and audit"]
+        API --> Fleet["Dispatch, fleet and tracking"]
+        API --> Billing["Invoices, payments and settlements"]
+        API --> Documents["Document intake and review"]
+        Documents --> Jobs["Extraction worker · OCR and PDF text"]
+        Documents --> Files[("Persistent document storage")]
+        Jobs --> Files
+        Simulator["GPS simulator"] --> Fleet
+    end
+
+    Fleet --> DB[("PostgreSQL · Trips, telemetry and route cache")]
+    Billing --> DB
+    Documents --> DB
+    Jobs --> DB
+    API --> DB
+    LaneData["Cached OSRM road geometry"] --> DB
+    Tiles["OpenStreetMap tiles"] --> Web
+
+    classDef surface fill:#e6f2f0,stroke:#185261,color:#142c33
+    classDef service fill:#faf0e7,stroke:#a52432,color:#342422
+    classDef storage fill:#edf1fa,stroke:#405985,color:#202940
+    class Web,Gateway surface
+    class API,Fleet,Billing,Documents,Jobs,Simulator service
+    class DB,Files storage
+```
+
+## License
+
+The repository is released under the [MIT License](LICENSE). Copyright © 2026 Gaurav, as stated in the repository license. The frontend includes [Tremor Labs components under MIT](frontend/LICENSE.md). Map data is attributed to [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
