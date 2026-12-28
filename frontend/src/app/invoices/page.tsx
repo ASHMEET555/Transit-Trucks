@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Button } from "@/components/Button"
+import { Pagination } from "@/components/Pagination"
 import { Input } from "@/components/Input"
 import { ApiError, apiDownload, apiRequest } from "@/lib/api"
 import { useProfile } from "@/lib/ProfileContext"
@@ -48,6 +49,7 @@ export default function InvoicesPage() {
   const [paidOn, setPaidOn] = useState(() => new Date().toISOString().slice(0, 10))
   const [terms, setTerms] = useState("Net 30")
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all")
+  const [invoicePage, setInvoicePage] = useState(1)
   const [error, setError] = useState<string | null>(null)
   const [detention, setDetention] = useState<{
     dwell_minutes: number
@@ -64,7 +66,11 @@ export default function InvoicesPage() {
   }, [])
 
   useEffect(() => {
-    if (!allowed) return
+    const invoicePageSize = 8
+  const safeInvoicePage = Math.min(invoicePage, Math.max(1, Math.ceil(visible.length / invoicePageSize)))
+  const invoicePageStart = (safeInvoicePage - 1) * invoicePageSize
+
+  if (!allowed) return
     void load().catch((err) => setError(err instanceof ApiError ? err.detail : "Could not load invoices."))
   }, [allowed, load])
 
@@ -146,6 +152,10 @@ export default function InvoicesPage() {
     }
   }
 
+  const invoicePageSize = 8
+  const safeInvoicePage = Math.min(invoicePage, Math.max(1, Math.ceil(visible.length / invoicePageSize)))
+  const invoicePageStart = (safeInvoicePage - 1) * invoicePageSize
+
   if (!allowed) return <div className="p-8">Invoices are limited to finance and dispatch roles.</div>
 
   return (
@@ -159,7 +169,7 @@ export default function InvoicesPage() {
       {error && <p role="alert" className="text-sm">{error}</p>}
       <div className="flex flex-wrap gap-2">
         {FILTERS.map((item) => (
-          <Button key={item} variant={filter === item ? "default" : "secondary"} onClick={() => setFilter(item)}>
+          <Button key={item} variant={filter === item ? "default" : "secondary"} onClick={() => { setFilter(item); setInvoicePage(1) }}>
             {item}
           </Button>
         ))}
@@ -170,11 +180,12 @@ export default function InvoicesPage() {
           <Button onClick={() => void createDraft()}>Create draft</Button>
         </div>
       )}
-      <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <ul className="space-y-3">
-          {visible.map((inv) => (
+      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+        <div className="min-w-0">
+        <ul className="space-y-2">
+          {visible.slice(invoicePageStart, invoicePageStart + invoicePageSize).map((inv) => (
             <li key={inv.id}>
-              <button type="button" onClick={() => void openInvoice(inv.id)} className="w-full rounded-2xl border border-border bg-card p-4 text-left">
+              <button type="button" onClick={() => void openInvoice(inv.id)} className="w-full rounded-xl border border-border bg-card px-3 py-2 text-left hover:bg-muted">
                 <p className="font-medium">Trip {inv.trip_id} · {inv.display_status || inv.status} · {inv.invoice_number || "unnumbered"}</p>
                 <p className="text-sm text-muted-foreground">
                   Total {money(inv.total_minor, inv.currency)} · balance {money(inv.balance_minor, inv.currency)} · {inv.terms}
@@ -184,6 +195,8 @@ export default function InvoicesPage() {
             </li>
           ))}
         </ul>
+        <Pagination page={safeInvoicePage} pageSize={invoicePageSize} total={visible.length} onPageChange={setInvoicePage} />
+        </div>
         {selected && (
           <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
             <h2 className="text-lg font-semibold">{selected.invoice_number || "Draft invoice"}</h2>

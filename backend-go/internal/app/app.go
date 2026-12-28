@@ -228,7 +228,7 @@ func (a *App) registerRoute(method, path string, roles []string, isPublic bool, 
 		panic(fmt.Sprintf("route %s %s must specify allowed roles", method, path))
 	}
 	if isPublic {
-		allowed := (method == "GET" && (path == "/healthz" || path == "/readyz" || path == "/api/v1/public/ops-preview" || path == "/api/v1/public/track/{token}")) || (method == "POST" && path == "/api/v1/auth/login")
+		allowed := (method == "GET" && (path == "/healthz" || path == "/readyz" || path == "/api/v1/public/ops-preview" || path == "/api/v1/public/demo" || path == "/api/v1/public/track/{token}")) || (method == "POST" && path == "/api/v1/auth/login")
 		if !allowed {
 			panic(fmt.Sprintf("route %s %s cannot be public", method, path))
 		}
@@ -264,6 +264,7 @@ func (a *App) routes() {
 	a.registerRoute("GET", "/healthz", nil, true, a.healthz)
 	a.registerRoute("GET", "/readyz", nil, true, a.readyz)
 	a.registerRoute("GET", "/api/v1/public/ops-preview", nil, true, a.handlePublicOpsPreview)
+	a.registerRoute("GET", "/api/v1/public/demo", nil, true, a.handlePublicDemo)
 	a.registerRoute("GET", "/api/v1/public/track/{token}", nil, true, a.handlePublicTrack)
 	if a.cfg.IsLocal() {
 		a.registerRoute("GET", "/api/v1/test/slow", rbac.AnyAuthenticated, false, a.handleTestSlow)

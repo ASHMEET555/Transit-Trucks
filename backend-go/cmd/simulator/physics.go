@@ -148,8 +148,8 @@ func TickVehicle(v *VehicleState, r *SimRoute, dtSim float64) {
 	v.OdometerKm += kmDelta
 
 	if kmDelta > 0 && v.FuelPct > 5.0 {
-		litersUsed := kmDelta / 1.3
-		v.FuelPct = math.Max(5.0, v.FuelPct-(litersUsed/4.5))
+		litersUsed := kmDelta * 0.32
+		v.FuelPct = math.Max(5.0, v.FuelPct-litersUsed/9.0)
 	}
 
 	if v.IsReefer && v.ReeferTempC != nil {
@@ -207,6 +207,7 @@ type SimConfig struct {
 	TimeScale      float64
 	Seed           int64
 	LowFuelVehicle string
+	RepeatRoutes   bool
 }
 
 // LoadSimConfig reads simulator env with safe defaults.
@@ -217,6 +218,7 @@ func LoadSimConfig() SimConfig {
 		AdminPass:      os.Getenv("SIM_ADMIN_PASSWORD"),
 		LowFuelVehicle: strings.TrimSpace(os.Getenv("SIM_LOW_FUEL_VEHICLE")),
 		TimeScale:      20,
+		RepeatRoutes:   os.Getenv("SIM_REPEAT_ROUTES") == "1",
 	}
 	if c.BackendURL == "" {
 		c.BackendURL = "http://localhost:8000"

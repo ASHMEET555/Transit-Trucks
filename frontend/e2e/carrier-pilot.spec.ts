@@ -96,7 +96,10 @@ async function seedAssignedTrip(browser: Browser, suffix: string) {
   expect(tripId).toBeTruthy()
   await fleet.page.goto("/trips")
   await fleet.page.getByLabel("Search trips").fill(reg)
-  await fleet.page.getByRole("row").filter({ hasText: reg }).getByRole("button", { name: "Dispatch" }).click()
+  if (!(await fleet.page.getByRole("row").filter({ hasText: reg }).getByRole("button", { name: "Dispatch", exact: true }).isVisible())) {
+    await fleet.page.getByRole("row").filter({ hasText: reg }).getByText("Actions", { exact: true }).click()
+  }
+  await fleet.page.getByRole("row").filter({ hasText: reg }).getByRole("button", { name: "Dispatch", exact: true }).click()
   await fleet.page.getByRole("button", { name: "Dispatch trip" }).click()
   await expect(fleet.page.getByRole("row").filter({ hasText: reg })).toContainText("Dispatched")
   return { fleet, reg, license, driverEmail, loadRef, tripId: tripId! }
@@ -184,7 +187,10 @@ test.describe("Carrier pilot release", () => {
 
     await seeded.fleet.page.goto("/trips")
     await seeded.fleet.page.getByLabel("Search trips").fill(seeded.reg)
-    await seeded.fleet.page.getByRole("row").filter({ hasText: seeded.reg }).getByRole("button", { name: "Complete" }).click()
+    if (!(await seeded.fleet.page.getByRole("row").filter({ hasText: seeded.reg }).getByRole("button", { name: "Complete", exact: true }).isVisible())) {
+      await seeded.fleet.page.getByRole("row").filter({ hasText: seeded.reg }).getByText("Actions", { exact: true }).click()
+    }
+    await seeded.fleet.page.getByRole("row").filter({ hasText: seeded.reg }).getByRole("button", { name: "Complete", exact: true }).click()
     await seeded.fleet.page.locator("#complete-odometer").fill("4300")
     await seeded.fleet.page.locator("#complete-liters").fill("20")
     await seeded.fleet.page.locator("#complete-cost").fill("1800")

@@ -4,7 +4,7 @@ import { useProfile } from "@/lib/ProfileContext"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
-import { AppSidebar, getSidebarItemsForRole } from "@/components/live-map/app-sidebar"
+import { AppSidebar, MobileAppNavigation } from "@/components/live-map/app-sidebar"
 import { COMPANIES, WORKSPACES } from "@/config/workspaces"
 import { apiRequest, extractItems } from "@/lib/api"
 import { memoryGet } from "@/lib/memoryStore"
@@ -34,7 +34,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const { currentProfile, isAuthenticated, isLoaded, logout } = useProfile()
-  const isPublicPage = pathname === "/" || pathname === "/login" || Boolean(pathname?.startsWith("/track/"))
+  const isPublicPage = pathname === "/" || pathname === "/login" || pathname === "/demo" || Boolean(pathname?.startsWith("/track/"))
   const isAuthPage = pathname === "/login"
 
   const [query, setQuery] = useState("")
@@ -330,15 +330,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <nav aria-label="Mobile app navigation" className="flex gap-1 overflow-x-auto border-b border-border bg-card px-3 py-2 md:hidden">
-          {getSidebarItemsForRole(role).map(({ label, href }) => (
-            <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}
-              className="shrink-0 rounded-md px-3 py-2 text-xs font-medium hover:bg-muted aria-[current=page]:bg-accent">
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <main className="flex-1 overflow-auto p-4 md:p-8">
+        <MobileAppNavigation role={role} />
+        <main className="min-w-0 flex-1 p-4 md:p-6">
           {children}
         </main>
       </div>

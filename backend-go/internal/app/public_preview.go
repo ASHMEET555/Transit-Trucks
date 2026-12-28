@@ -75,22 +75,22 @@ type previewAlert struct {
 }
 
 type publicOpsPreview struct {
-	Source          string           `json:"source"`
-	GeneratedAt     string           `json:"generated_at"`
-	ActiveVehicles  previewStat      `json:"active_vehicles"`
-	OnTimeDelivery  previewStat      `json:"on_time_delivery"`
-	IdleVehicles    previewStat      `json:"idle_vehicles"`
-	Utilization     []previewDay     `json:"utilization"`
-	HoursOnRoad     []previewDay     `json:"hours_on_road"`
-	CostBreakdown   []previewSegment `json:"cost_breakdown"`
-	CostTotal       string           `json:"cost_total"`
-	Route           *previewRoute    `json:"route"`
-	Maintenance     []previewMaint   `json:"maintenance"`
-	Vehicles        []previewVehicle `json:"vehicles"`
-	Drivers         []previewDriver  `json:"drivers"`
-	Alerts          []previewAlert   `json:"alerts"`
-	SafetyIndex     previewStat      `json:"safety_index"`
-	CarbonSaved     previewStat      `json:"carbon_saved"`
+	Source         string           `json:"source"`
+	GeneratedAt    string           `json:"generated_at"`
+	ActiveVehicles previewStat      `json:"active_vehicles"`
+	OnTimeDelivery previewStat      `json:"on_time_delivery"`
+	IdleVehicles   previewStat      `json:"idle_vehicles"`
+	Utilization    []previewDay     `json:"utilization"`
+	HoursOnRoad    []previewDay     `json:"hours_on_road"`
+	CostBreakdown  []previewSegment `json:"cost_breakdown"`
+	CostTotal      string           `json:"cost_total"`
+	Route          *previewRoute    `json:"route"`
+	Maintenance    []previewMaint   `json:"maintenance"`
+	Vehicles       []previewVehicle `json:"vehicles"`
+	Drivers        []previewDriver  `json:"drivers"`
+	Alerts         []previewAlert   `json:"alerts"`
+	SafetyIndex    previewStat      `json:"safety_index"`
+	CarbonSaved    previewStat      `json:"carbon_saved"`
 }
 
 func (a *App) handlePublicOpsPreview(w http.ResponseWriter, r *http.Request) {
@@ -130,18 +130,14 @@ func (a *App) handlePublicOpsPreview(w http.ResponseWriter, r *http.Request) {
 	out.OnTimeDelivery = previewStat{Value: fmt.Sprintf("%.1f%%", onTime), Caption: fmt.Sprintf("%d completed of %d closed trips", completed, closed), Delta: onTime}
 
 	now := time.Now().UTC()
-	weekday := int(now.Weekday())
-	if weekday == 0 {
-		weekday = 7
-	}
-	monday := now.AddDate(0, 0, -(weekday - 1))
+	firstDay := now.AddDate(0, 0, -6)
 	for i := 0; i < 7; i++ {
-		day := monday.AddDate(0, 0, i)
+		day := firstDay.AddDate(0, 0, i)
 		var trips, hours int
 		_ = a.db.QueryRow(ctx, `
-			SELECT COUNT(*), COALESCE(SUM(GREATEST(EXTRACT(EPOCH FROM (COALESCE(completed_at, updated_at, created_at) - created_at)) / 3600, 0)), 0)::int
+			SELECT COUNT(*), COALESCE(SUM(GREATEST(EXTRACT(EPOCH FROM (COALESCE(completed_at, updated_at) - created_at)) / 3600, 0)) FILTER (WHERE status = 'Completed' AND COALESCE(completed_at, updated_at)::date = $1::date), 0)::int
 			FROM trips
-			WHERE created_at::date = $1::date OR completed_at::date = $1::date`, day.Format("2006-01-02")).Scan(&trips, &hours)
+			WHERE created_at::date = $1::date OR (status = 'Completed' AND COALESCE(completed_at, updated_at)::date = $1::date)`, day.Format("2006-01-02")).Scan(&trips, &hours)
 		util := 0
 		if fleet > 0 {
 			util = int(math.Min(100, math.Round(float64(trips)*100/float64(fleet))))
@@ -253,20 +249,25 @@ func (a *App) handlePublicOpsPreview(w http.ResponseWriter, r *http.Request) {
 
 	drows, derr := a.db.Query(ctx, `
 		SELECT name, license_category, COALESCE(safety_score,0),
-			(SELECT COUNT(*) FROM trips t WHERE t.driver_license = d.license_number AND t.status = 'Completed')
+			COALESCE(history.trips, 0), COALESCE(history.hours, 0)
 		FROM drivers d
+		LEFT JOIN LATERAL (
+			SELECT COUNT(*) AS trips,
+				COALESCE(SUM(GREATEST(EXTRACT(EPOCH FROM (COALESCE(completed_at, updated_at) - created_at)) / 3600, 0)), 0)::int AS hours
+			FROM trips WHERE driver_license = d.license_number AND status = 'Completed'
+		) history ON true
 		WHERE is_active
-		ORDER BY safety_score DESC NULLS LAST
+		ORDER BY (history.trips > 0) DESC, safety_score DESC NULLS LAST, d.license_number
 		LIMIT 2`)
 	if derr == nil {
 		defer drows.Close()
 		for drows.Next() {
 			var name, category string
 			var score float64
-			var trips int
-			if drows.Scan(&name, &category, &score, &trips) == nil {
+			var trips, hours int
+			if drows.Scan(&name, &category, &score, &trips, &hours) == nil {
 				out.Drivers = append(out.Drivers, previewDriver{
-					Name: name, Role: category, Score: int(math.Round(score)), Hours: trips, Trips: trips,
+					Name: name, Role: category, Score: int(math.Round(score)), Hours: hours, Trips: trips,
 				})
 			}
 		}

@@ -8,6 +8,7 @@ import { LiveTrucksMap } from "@/components/map/LiveTrucksMap"
 import { TripProgressCard } from "@/components/live/TripProgressCard"
 import { ApiError, apiRequest } from "@/lib/api"
 import { dispatchBrief } from "@/lib/live/dispatchBrief"
+import { hasReachedDestination } from "@/lib/live/liveTypes"
 import { useLiveVehicles } from "@/lib/live/useLiveVehicles"
 import { MapControls } from "./map-controls"
 import { StatPills } from "./stat-pills"
@@ -44,8 +45,10 @@ export function LiveMapDashboard({ userRole }: { userRole?: string }) {
   const [actionStatus, setActionStatus] = useState("")
   const { vehicles, lastSyncAt, loading, error, refetch } = useLiveVehicles({ enabled: !paused })
   const needsReview = (v: (typeof vehicles)[number]) =>
-    v.freshness !== "fresh" || v.alerts.length > 0 || ["delayed", "off_route", "breakdown"].includes(v.status)
+    v.status === "breakdown" || (!hasReachedDestination(v) &&
+      (v.freshness !== "fresh" || v.alerts.length > 0 || ["delayed", "off_route"].includes(v.status)))
 
+  const moving = vehicles.filter((vehicle) => vehicle.freshness === "fresh" && (vehicle.speed_kmh ?? 0) >= 3).length
   const search = query.trim().toLowerCase()
   const filtered = vehicles.filter((vehicle) =>
     (!exceptionsOnly || needsReview(vehicle)) &&
@@ -110,12 +113,12 @@ export function LiveMapDashboard({ userRole }: { userRole?: string }) {
           <p className="text-sm font-medium text-muted-foreground">Fleet visibility</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight">Live freight map</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            {userRole === "Driver" ? "Your dispatched trips" : "Dispatched trips"} · {simulated ? "Includes simulated GPS" : "Vehicle telemetry"}
+            {userRole === "Driver" ? "Your dispatched trips" : "Dispatched trips"} Ã‚Â· {simulated ? "Includes simulated GPS" : "Vehicle telemetry"}
           </p>
         </div>
         <div className="flex items-center gap-3 text-sm">
           <span className="text-muted-foreground" role="status">
-            {paused ? "Paused" : error ? "Feed interrupted" : loading ? "Connecting…" : lastSyncAt ? "Feed connected" : "Waiting for feed"}
+            {paused ? "Paused" : error ? "Feed interrupted" : loading ? "ConnectingÃ¢â‚¬Â¦" : lastSyncAt ? "Feed connected" : "Waiting for feed"}
           </span>
           <button type="button" onClick={() => setPaused(!paused)} className="rounded-lg border border-border bg-card px-4 py-2 font-medium hover:bg-muted">
             {paused ? "Resume updates" : "Pause updates"}
@@ -124,7 +127,8 @@ export function LiveMapDashboard({ userRole }: { userRole?: string }) {
       </header>
 
       <StatPills items={[
-        { label: "Active trucks", value: vehicles.length, icon: Truck, tone: "primary" },
+        { label: "Dispatched trucks", value: vehicles.length, icon: Truck, tone: "primary" },
+        { label: "Moving now", value: moving, icon: Truck, tone: "mist" },
         { label: "Fresh positions", value: fresh, icon: Activity, tone: "sage" },
         { label: "Needs review", value: review, icon: AlertTriangle, tone: review ? "signal" : "mist" },
       ]} />
@@ -150,15 +154,15 @@ export function LiveMapDashboard({ userRole }: { userRole?: string }) {
             Needs review only
           </label>
           {filtered.length === 0 ? <div className="rounded-lg bg-muted p-4 text-sm text-muted-foreground">
-            {loading ? "Loading dispatched trips…" : vehicles.length ? "No trucks match these filters." : "No dispatched trucks to display."}
+            {loading ? "Loading dispatched tripsÃ¢â‚¬Â¦" : vehicles.length ? "No trucks match these filters." : "No dispatched trucks to display."}
             {!loading && !vehicles.length && <Link href="/trips" className="mt-2 block font-semibold text-primary underline">View trips</Link>}
           </div> : <ul className="max-h-52 space-y-1 overflow-y-auto">
             {filtered.map((vehicle) => <li key={vehicle.vehicle_reg}>
               <button type="button" aria-pressed={vehicle.vehicle_reg === selected?.vehicle_reg} onClick={() => select(vehicle.vehicle_reg)}
                 className="w-full rounded-lg border border-transparent px-3 py-2 text-left hover:bg-muted aria-pressed:border-border aria-pressed:bg-accent">
                 <span className="block text-sm font-semibold">{vehicle.vehicle_reg} <span className="ml-1 text-xs font-normal text-muted-foreground">#{vehicle.trip_id}</span></span>
-                <span className="block truncate text-xs text-muted-foreground">{vehicle.origin.name} → {vehicle.destination.name}</span>
-                <span className="text-xs text-muted-foreground">{vehicle.freshness === "no_position" ? "Awaiting GPS" : `${vehicle.freshness} GPS`}{needsReview(vehicle) ? " · Review" : ""}</span>
+                <span className="block truncate text-xs text-muted-foreground">{vehicle.origin.name} Ã¢â€ â€™ {vehicle.destination.name}</span>
+                <span className="text-xs text-muted-foreground">{hasReachedDestination(vehicle) ? "At destination" : vehicle.freshness === "no_position" ? "Awaiting GPS" : `${vehicle.freshness} GPS`}{needsReview(vehicle) ? " Ã‚Â· Review" : ""}</span>
               </button>
             </li>)}
           </ul>}
@@ -190,13 +194,13 @@ export function LiveMapDashboard({ userRole }: { userRole?: string }) {
                   <div className="mt-2 space-y-2 text-sm">
                     {assistant.stale_data && (
                       <p className="rounded-lg bg-muted px-2 py-1 text-xs font-medium" role="status">
-                        Stale or missing GPS · freshness {assistant.freshness}
-                        {assistant.recorded_at ? ` · recorded ${assistant.recorded_at}` : " · no position timestamp"}
+                        Stale or missing GPS Ã‚Â· freshness {assistant.freshness}
+                        {assistant.recorded_at ? ` Ã‚Â· recorded ${assistant.recorded_at}` : " Ã‚Â· no position timestamp"}
                       </p>
                     )}
                     <p>{assistant.summary}</p>
                     <p><span className="font-medium">Proposed next action:</span> {assistant.proposed_next_action}</p>
-                    <p className="text-xs text-muted-foreground">Uncertainty: {assistant.uncertainty} · source {assistant.source}</p>
+                    <p className="text-xs text-muted-foreground">Uncertainty: {assistant.uncertainty} Ã‚Â· source {assistant.source}</p>
                     <ul className="space-y-1 text-xs text-muted-foreground">
                       {assistant.evidence.map((item) => (
                         <li key={`${item.kind}-${item.field}-${item.claim}`}>{item.claim}</li>

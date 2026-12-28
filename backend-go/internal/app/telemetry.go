@@ -338,7 +338,7 @@ func (a *App) collectLiveVehicles(ctx context.Context, user *auth.SessionUser, v
 					}
 					eta := recAt.Add(time.Duration(remainingM/1000/speed*3600) * time.Second)
 					lv.ETA = strptr(eta.UTC().Format(time.RFC3339))
-					if provider != nil && *provider == "osrm" && routeDuration != nil && *routeDuration > 0 {
+					if remainingM > 100 && provider != nil && *provider == "osrm" && routeDuration != nil && *routeDuration > 0 {
 						baseline := dispatchedAt.Add(time.Duration(*routeDuration) * time.Second)
 						lv.DelayMinutes = max(0, int(eta.Sub(baseline).Minutes()))
 					}

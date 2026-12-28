@@ -34,6 +34,25 @@ paths:
               schema:
                 type: object
 
+  /api/v1/public/demo:
+    get:
+      summary: Read the synthetic carrier demo shipments
+      responses:
+        '200':
+          description: Ordered demo scenarios. Only dedicated sample records are returned.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scenarios]
+                properties:
+                  scenarios:
+                    type: array
+                    items:
+                      type: object
+        '503':
+          description: Demo data is temporarily unavailable
+
   /api/v1/public/track/{token}:
     get:
       summary: Public trip tracking

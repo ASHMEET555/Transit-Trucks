@@ -1,0 +1,21 @@
+import { expect, test } from "@playwright/test"
+
+test("local demo sign-in opens fleet operations with usable navigation and tables", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto("/login")
+  await page.getByRole("button", { name: "Sign in with demo" }).click()
+  await expect(page.getByRole("heading", { name: "Fleet operations" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Needs attention" })).toBeVisible()
+  await expect(page.getByRole("heading", { name: "Trips completed by day" })).toBeVisible()
+  await expect(page.locator(".leaflet-container")).toBeVisible()
+  await page.getByRole("navigation", { name: "App", exact: true }).getByRole("link", { name: "Trips", exact: true }).click()
+  await expect(page.getByRole("table", { name: "Trip register" })).toBeVisible()
+  await expect(page.getByRole("navigation", { name: "Pagination" })).toBeVisible()
+  await page.getByRole("button", { name: "Next page" }).click()
+  await expect(page.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page")
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByRole("list", { name: "Trip cards" })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.getByText("Workspace navigation", { exact: true }).click()
+  await expect(page.getByRole("link", { name: "Invoices" })).toBeVisible()
+})

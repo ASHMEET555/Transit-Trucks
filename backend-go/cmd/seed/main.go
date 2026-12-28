@@ -383,8 +383,8 @@ func main() {
 	}
 
 	// 7. Seed Active Dispatched Trips on Continental Routes
-	// Put 20 trucks on Dispatched trips across the 10 continental routes
-	for i := 0; i < 20; i++ {
+	const dispatchedCount = 24
+	for i := 0; i < dispatchedCount; i++ {
 		sr := simRoutes[i%len(simRoutes)]
 		vReg := vehicleRegs[i]
 		dLic := driverLicenses[i]
@@ -409,7 +409,7 @@ func main() {
 	}
 
 	// 8. Historical Completed & Draft Trips
-	for i := 20; i < 60; i++ {
+	for i := dispatchedCount; i < dispatchedCount+40; i++ {
 		sr := simRoutes[rng.Intn(len(simRoutes))]
 		vReg := vehicleRegs[rng.Intn(len(vehicleRegs))]
 		dLic := driverLicenses[rng.Intn(len(driverLicenses))]
@@ -422,12 +422,20 @@ func main() {
 			status = "Draft"
 		}
 
+		created, updated := now, now
+		var completedAt *time.Time
+		if status == "Completed" {
+			updated = now.Add(-time.Duration(i%7) * 24 * time.Hour)
+			created = updated.Add(-time.Duration(4+i%8) * time.Hour)
+			completedAt = &updated
+		}
+
 		var tripId int64
 		err = tx.QueryRow(ctx,
-			`INSERT INTO trips (source_name, destination_name, vehicle_reg, driver_license, cargo_weight, planned_distance, revenue, status, created_at, updated_at)
-			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)
+			`INSERT INTO trips (source_name, destination_name, vehicle_reg, driver_license, cargo_weight, planned_distance, revenue, status, created_at, updated_at, completed_at)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 			 RETURNING id`,
-			sr.origin, sr.destination, vReg, dLic, cargo, dist, rev, status, now).Scan(&tripId)
+			sr.origin, sr.destination, vReg, dLic, cargo, dist, rev, status, created, updated, completedAt).Scan(&tripId)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Error inserting trip %d: %v\n", i, err)
 			os.Exit(1)

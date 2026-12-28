@@ -41,3 +41,8 @@ export type LiveVehicle = {
 export type LiveVehiclesResponse = {
   items: LiveVehicle[]
 }
+
+export function hasReachedDestination(vehicle: LiveVehicle) {
+  return vehicle.freshness === "fresh" && vehicle.speed_kmh !== null &&
+    vehicle.speed_kmh < 3 && (vehicle.progress_pct ?? 0) >= 99.9
+}

@@ -48,6 +48,13 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [currentSlide, setCurrentSlide] = useState(0)
+  const [demoEnabled, setDemoEnabled] = useState(process.env.NEXT_PUBLIC_ENABLE_DEMO_SIGN_IN === "true")
+
+  useEffect(() => {
+    if (["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) {
+      setDemoEnabled(true)
+    }
+  }, [])
 
   // Slideshow interval
   useEffect(() => {
@@ -57,31 +64,33 @@ export default function LoginPage() {
     return () => clearInterval(timer)
   }, [])
 
-  async function handleSubmit(e: FormEvent) {
-    e.preventDefault()
+  async function signIn(accountEmail: string, accountPassword: string, role: RoleType, demo = false) {
     setError(null)
     setLoading(true)
 
     try {
-      await login(email.trim(), password, {
-        workspace,
-        company,
-        expected_role: expectedRole,
+      if (demo) window.history.replaceState(null, "", "/login")
+      await login(accountEmail.trim(), accountPassword, {
+        workspace: demo ? WORKSPACES[0].id : workspace,
+        company: demo ? COMPANIES[0].id : company,
+        expected_role: role,
       })
 
       // Always redirect according to the verified role from /api/v1/auth/me
       const me = await getMeRequest()
       // Session display metadata only (not an access boundary)
-      memorySet("transitops.workspace", workspace)
-      memorySet("transitops.company", company)
+      memorySet("transitops.workspace", demo ? WORKSPACES[0].id : workspace)
+      memorySet("transitops.company", demo ? COMPANIES[0].id : company)
       const fallback = me.role === "Driver" ? "/trips" : "/dashboard"
-      router.push(safeNextPath(new URLSearchParams(window.location.search).get("next"), fallback))
+      router.push(demo ? "/dashboard" : safeNextPath(new URLSearchParams(window.location.search).get("next"), fallback))
     } catch (err: unknown) {
-      if (err instanceof ApiError) {
+      if (demo) {
+        setError("Demo sign-in is temporarily unavailable. Please try again.")
+      } else if (err instanceof ApiError) {
         if (err.status === 401) {
           setError("Incorrect email or password")
         } else if (err.status === 403 && err.code === "ROLE_MISMATCH") {
-          setError(`This account is not a ${expectedRole} account.`)
+          setError(`This account is not a ${role} account.`)
         } else if (err.status === 429) {
           setError(err.detail || "Account temporarily locked. Please check Retry-After and try again.")
         } else {
@@ -93,6 +102,11 @@ export default function LoginPage() {
     } finally {
       setLoading(false)
     }
+  }
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault()
+    void signIn(email, password, expectedRole)
   }
 
   return (
@@ -138,6 +152,20 @@ export default function LoginPage() {
               >
                 {error}
               </div>
+            )}
+
+            {demoEnabled && (
+              <section aria-label="Demo access" className="mb-6 rounded-xl border border-border bg-muted p-4">
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => void signIn("fleet@transitops.com", "TransitOps2026!", "Fleet Manager", true)}
+                  className="w-full rounded-lg bg-[#a52432] px-4 py-3 text-sm font-semibold text-white hover:bg-[#88202b] disabled:opacity-50"
+                >
+                  Sign in with demo
+                </button>
+                <p className="mt-2 text-center text-xs text-muted-foreground">Explore the sample fleet as a Fleet Manager.</p>
+              </section>
             )}
 
             <form aria-labelledby="form-heading" onSubmit={handleSubmit} className="space-y-4">

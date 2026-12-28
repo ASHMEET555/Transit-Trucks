@@ -190,7 +190,7 @@ func main() {
 					tVal := -20.0
 					rTemp = &tVal
 				}
-				fuel := 78.0
+				fuel := 95.0
 				if tr.vehicleReg == cfg.LowFuelVehicle {
 					fuel = 12.0
 				}
@@ -231,6 +231,16 @@ func main() {
 			dtSim := cfg.TimeScale * 2 // physics tick 2s x SIM_TIME_SCALE
 			for reg, v := range states {
 				r := routes[reg]
+				if cfg.RepeatRoutes && v.Arrived && v.DwellS <= 0 {
+					// Start a new simulated run after unloading. Leave the dispatch record intact.
+					v.DistM = SeedOffset(cfg.Seed, reg) / 500 * r.TotalM * 0.65
+					v.Arrived = false
+					v.DrivingSeconds = 0
+					v.FuelPct = 95
+					if reg == cfg.LowFuelVehicle {
+						v.FuelPct = 12
+					}
+				}
 				TickVehicle(v, r, dtSim)
 				if code := postPosition(ctx, cfg.BackendURL, token, v, r); code == http.StatusUnauthorized {
 					if tok, err := login(ctx, cfg.BackendURL, cfg.AdminEmail, cfg.AdminPass); err == nil {

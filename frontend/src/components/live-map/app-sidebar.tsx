@@ -1,3 +1,5 @@
+"use client"
+
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Building2, CircleUser, Contact, FileSpreadsheet, FileText, House, LogOut, MapPinned, Settings, ShieldCheck, Truck, Users, Wrench } from "lucide-react"
@@ -46,46 +48,64 @@ export function getSidebarItemsForRole(role: string): SidebarItem[] {
   }
 }
 
-export function AppSidebar({ role = "Fleet Manager" }: { role?: string }) {
+const groups = [
+  { label: "Operations", paths: ["/dashboard", "/live-map", "/trips", "/documents"] },
+  { label: "Fleet", paths: ["/fleet", "/drivers", "/clients", "/maintenance"] },
+  { label: "Finance", paths: ["/invoices", "/finance", "/settlements", "/fuel-and-expenses", "/analytics", "/reports"] },
+  { label: "Workspace", paths: ["/audit", "/settings"] },
+]
+
+function Navigation({ role }: { role: string }) {
   const pathname = usePathname()
-  const { logout } = useProfile()
   const items = getSidebarItemsForRole(role)
 
   return (
-    <aside aria-label="TransitOps navigation" className="hidden w-20 shrink-0 flex-col items-center border-r border-border bg-card py-6 md:flex">
-      <Link href="/dashboard" aria-label="TransitOps home" className="grid size-10 place-items-center rounded-xl bg-primary text-primary-foreground">
-        <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-          <path d="M4 7l8 10 8-10" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+    <nav aria-label="App" className="space-y-4">
+      {groups.map((group) => {
+        const entries = group.paths.flatMap((path) => items.filter((item) => item.href === path))
+        if (!entries.length) return null
+        return (
+          <section key={group.label} aria-label={group.label}>
+            <h2 className="mb-1 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{group.label}</h2>
+            {entries.map(({ label, icon: Icon, href }) => {
+              const active = pathname === href || Boolean(pathname?.startsWith(href + "/"))
+              return (
+                <Link key={href} href={href} aria-current={active ? "page" : undefined}
+                  className={cn("flex min-h-9 items-center gap-2.5 rounded-lg px-3 text-sm hover:bg-muted", active ? "bg-accent font-semibold text-primary" : "text-muted-foreground")}>
+                  <Icon className="size-4 shrink-0" aria-hidden="true" />
+                  {label}
+                </Link>
+              )
+            })}
+          </section>
+        )
+      })}
+    </nav>
+  )
+}
+
+export function MobileAppNavigation({ role }: { role: string }) {
+  const pathname = usePathname()
+  return (
+    <details key={pathname} className="border-b border-border bg-card px-4 py-2 lg:hidden">
+      <summary className="cursor-pointer rounded-md px-2 py-2 text-sm font-medium">Workspace navigation</summary>
+      <div className="py-2"><Navigation role={role} /></div>
+    </details>
+  )
+}
+
+export function AppSidebar({ role = "Fleet Manager" }: { role?: string }) {
+  const { logout } = useProfile()
+  return (
+    <aside aria-label="TransitOps navigation" className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card p-3 lg:flex">
+      <Link href="/dashboard" aria-label="TransitOps home" className="flex items-center gap-2 px-2 py-1 font-semibold">
+        <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Truck className="size-4" /></span>
+        TransitOps
       </Link>
-
-      <nav aria-label="App" className="mt-10 flex flex-1 flex-col items-center gap-3">
-        {items.map(({ label, icon: Icon, href }) => {
-          const active = pathname === href || (href !== "/dashboard" && pathname?.startsWith(href))
-          return (
-            <Link
-              key={label}
-              href={href}
-              aria-label={label}
-              title={label}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "relative grid size-11 place-items-center rounded-2xl text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-                active && "bg-muted text-primary",
-              )}
-            >
-              <Icon className="size-5" aria-hidden="true" />
-              {active && <span className="absolute -bottom-1 size-1.5 rounded-full bg-signal" aria-hidden="true" />}
-            </Link>
-          )
-        })}
-      </nav>
-
-      <div className="flex flex-col items-center gap-3">
-        <button type="button" onClick={logout} aria-label="Sign out" title="Sign out" className="grid size-11 place-items-center rounded-2xl text-muted-foreground hover:bg-muted">
-          <LogOut className="size-5" aria-hidden="true" />
-        </button>
-      </div>
+      <Navigation role={role} />
+      <button type="button" onClick={logout} className="mt-auto flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted">
+        <LogOut className="size-4" aria-hidden="true" /> Sign out
+      </button>
     </aside>
   )
 }

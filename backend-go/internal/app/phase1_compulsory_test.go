@@ -92,7 +92,7 @@ func TestCompulsory_RouterEnumeration(t *testing.T) {
 	for _, r := range routes {
 		if r.IsPublic {
 			publicCount++
-			isAllowedPublic := (r.Method == "GET" && (r.Path == "/healthz" || r.Path == "/readyz" || r.Path == "/api/v1/public/ops-preview" || r.Path == "/api/v1/public/track/{token}")) ||
+			isAllowedPublic := (r.Method == "GET" && (r.Path == "/healthz" || r.Path == "/readyz" || r.Path == "/api/v1/public/ops-preview" || r.Path == "/api/v1/public/demo" || r.Path == "/api/v1/public/track/{token}")) ||
 				(r.Method == "POST" && r.Path == "/api/v1/auth/login")
 			if !isAllowedPublic {
 				t.Errorf("unauthorized public route registered: %s %s", r.Method, r.Path)
@@ -103,8 +103,8 @@ func TestCompulsory_RouterEnumeration(t *testing.T) {
 			}
 		}
 	}
-	if publicCount != 5 {
-		t.Errorf("expected exactly 5 public routes (healthz, readyz, login, ops preview, public track), got %d", publicCount)
+	if publicCount != 6 {
+		t.Errorf("expected exactly 6 public routes, got %d", publicCount)
 	}
 }
 

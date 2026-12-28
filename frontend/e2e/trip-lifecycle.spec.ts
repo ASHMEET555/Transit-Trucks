@@ -44,11 +44,17 @@ test.describe("Trip lifecycle and assignment coverage", () => {
     await page.getByLabel("Search trips").fill(reg)
     const draftRow = page.getByRole("row").filter({ hasText: reg })
     await expect(draftRow).toContainText("Draft")
-    await draftRow.getByRole("button", { name: "Dispatch" }).click()
+    if (!(await draftRow.getByRole("button", { name: "Dispatch", exact: true }).isVisible())) {
+      await draftRow.getByText("Actions", { exact: true }).click()
+    }
+    await draftRow.getByRole("button", { name: "Dispatch", exact: true }).click()
     await page.getByRole("button", { name: "Dispatch trip" }).click()
     await expect(page.getByRole("row").filter({ hasText: reg })).toContainText("Dispatched")
 
-    await page.getByRole("row").filter({ hasText: reg }).getByRole("button", { name: "Complete" }).click()
+    if (!(await page.getByRole("row").filter({ hasText: reg }).getByRole("button", { name: "Complete", exact: true }).isVisible())) {
+      await page.getByRole("row").filter({ hasText: reg }).getByText("Actions", { exact: true }).click()
+    }
+    await page.getByRole("row").filter({ hasText: reg }).getByRole("button", { name: "Complete", exact: true }).click()
     await page.locator("#complete-odometer").fill("12140")
     await page.locator("#complete-liters").fill("42")
     await page.locator("#complete-cost").fill("3900")

@@ -342,7 +342,7 @@ export function DriverCard({ name, initials, role, score, hours, trips, badges }
       </header>
       <dl className="mt-6 grid grid-cols-2 gap-3">
         <div className="rounded-2xl bg-current/5 p-3">
-          <dt className="text-[11px] uppercase tracking-wider opacity-85">Drive hrs</dt>
+          <dt className="text-[11px] uppercase tracking-wider opacity-85">Trip hours</dt>
           <dd className="mt-1 text-xl font-semibold tabular-nums">{hours}</dd>
         </div>
         <div className="rounded-2xl bg-current/5 p-3">
@@ -445,20 +445,21 @@ export function FuelCard({ title, total, segments }: FuelCardData) {
 }
 
 export function UtilizationCard({ title, unit, highlight, days }: UtilizationCardData) {
-  const max = Math.max(...days.map((d) => d.value))
+  const max = Math.max(0, ...days.map((d) => d.value))
   return (
     <>
       <header className="flex items-center justify-between gap-3">
         <h3 className="text-[15px] font-medium tracking-tight">{title}</h3>
         <span className="inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs ring-1 ring-current/15">
-          This week <ArrowUpRight className="size-3" aria-hidden="true" />
+          Last 7 days <ArrowUpRight className="size-3" aria-hidden="true" />
         </span>
       </header>
+      {max === 0 ? <p className="my-auto py-10 text-center text-sm opacity-75">No activity recorded in the last 7 days.</p> : (
       <div className="mt-6 flex flex-1 items-end gap-2 sm:gap-3" role="list" aria-label={title}>
         {days.map((d, i) => {
           const active = i === highlight
           return (
-            <div key={d.label} role="listitem" className="flex h-full min-h-44 flex-1 flex-col items-center justify-end gap-2">
+            <div key={d.label} role="listitem" className="flex min-w-0 flex-1 flex-col items-center justify-end gap-2">
               {active ? (
                 <span className="whitespace-nowrap rounded-lg bg-card px-2 py-1 text-[11px] font-medium text-card-foreground shadow-md ring-1 ring-foreground/5">
                   {d.value}
@@ -470,7 +471,7 @@ export function UtilizationCard({ title, unit, highlight, days }: UtilizationCar
                   'w-full max-w-12 rounded-xl transition-all duration-500',
                   active ? 'hatch bg-primary' : 'bg-sage/70 group-hover/card:bg-sage',
                 )}
-                style={{ height: `${(d.value / max) * 100}%` }}
+                style={{ height: `${(d.value / max) * 8}rem` }}
               >
                 <span className="sr-only">{`${d.label}: ${d.value}${unit}`}</span>
               </div>
@@ -479,6 +480,7 @@ export function UtilizationCard({ title, unit, highlight, days }: UtilizationCar
           )
         })}
       </div>
+      )}
     </>
   )
 }

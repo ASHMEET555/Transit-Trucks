@@ -3,12 +3,11 @@
 import Link from "next/link"
 import { ArrowUpRight, Menu } from "lucide-react"
 import { useState } from "react"
-import { loginHref } from "@/lib/safeNext"
 
 const links = [
   { label: "Overview", href: "/#cover" },
   { label: "Platform", href: "/#cards" },
-  { label: "Live map", href: "/live-map" },
+  { label: "How it works", href: "/#workflow" },
 ]
 
 export function Logo() {
@@ -40,12 +39,6 @@ export function SiteHeader() {
                 </Link>
               </li>
             ))}
-            <li>
-              <Link href="/live-map" className="inline-flex items-center gap-1.5 font-medium text-foreground">
-                <span className="size-1.5 rounded-full bg-signal" aria-hidden="true" />
-                Live map
-              </Link>
-            </li>
           </ul>
         </nav>
         <div className="flex items-center gap-2">
@@ -60,7 +53,7 @@ export function SiteHeader() {
             <Menu className="size-4" aria-hidden="true" />
           </button>
           <Link
-            href={loginHref("/dashboard")}
+            href="/login"
             className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform hover:-translate-y-0.5"
           >
             Sign in <ArrowUpRight className="size-4" aria-hidden="true" />

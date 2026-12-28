@@ -409,6 +409,7 @@ export default function TripsPage() {
         />
       ) : (
         <TripTable
+          key={JSON.stringify([search, statusFilter])}
           trips={filteredTrips}
           loading={listState === "loading"}
           onOpen={(trip) => setDetailId(trip.id)}

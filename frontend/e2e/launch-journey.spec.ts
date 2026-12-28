@@ -108,7 +108,10 @@ test.describe("Carrier launch journey", () => {
     await fleet.page.getByLabel("Search trips").fill(reg)
     const draftRow = fleet.page.getByRole("row").filter({ hasText: reg })
     await expect(draftRow).toContainText("Draft")
-    await draftRow.getByRole("button", { name: "Dispatch" }).click()
+    if (!(await draftRow.getByRole("button", { name: "Dispatch", exact: true }).isVisible())) {
+      await draftRow.getByText("Actions", { exact: true }).click()
+    }
+    await draftRow.getByRole("button", { name: "Dispatch", exact: true }).click()
     await fleet.page.getByRole("button", { name: "Dispatch trip" }).click()
     await expect(fleet.page.getByRole("row").filter({ hasText: reg })).toContainText("Dispatched")
 
@@ -160,7 +163,10 @@ test.describe("Carrier launch journey", () => {
 
     await fleet.page.goto("/trips")
     await fleet.page.getByLabel("Search trips").fill(reg)
-    await fleet.page.getByRole("row").filter({ hasText: reg }).getByRole("button", { name: "Complete" }).click()
+    if (!(await fleet.page.getByRole("row").filter({ hasText: reg }).getByRole("button", { name: "Complete", exact: true }).isVisible())) {
+      await fleet.page.getByRole("row").filter({ hasText: reg }).getByText("Actions", { exact: true }).click()
+    }
+    await fleet.page.getByRole("row").filter({ hasText: reg }).getByRole("button", { name: "Complete", exact: true }).click()
     await fleet.page.locator("#complete-odometer").fill("5400")
     await fleet.page.locator("#complete-liters").fill("40")
     await fleet.page.locator("#complete-cost").fill("3600")

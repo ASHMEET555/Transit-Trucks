@@ -3,19 +3,23 @@ import { Hero } from "@/components/hero"
 import { CoverDashboard } from "@/components/cover-dashboard"
 import { CardShowcase } from "@/components/card-showcase"
 import { CtaFooter } from "@/components/cta-footer"
+import { LoadWorkflow } from "@/components/load-workflow"
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-canvas px-4 text-foreground selection:bg-primary selection:text-primary-foreground sm:px-6 lg:px-10">
-      <div className="mx-auto max-w-[1440px]">
+    <div className="min-h-screen bg-[#fbf6ef] text-[#262421] selection:bg-[#a52432] selection:text-white">
+      <div className="mx-auto max-w-[1520px] px-4 sm:px-6 lg:px-10">
         <SiteHeader />
-        <main>
-          <Hero />
+      </div>
+      <main>
+        <Hero />
+        <div className="mx-auto max-w-[1520px] px-4 pt-8 sm:px-6 lg:px-10 lg:pt-12">
+          <LoadWorkflow />
           <CoverDashboard />
           <CardShowcase />
           <CtaFooter />
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }

@@ -1,21 +1,12 @@
 "use client"
 
-import type { ReactNode } from "react"
-import { RiInboxLine } from "@remixicon/react"
-import { Button } from "@/components/Button"
+import { useState, type ReactNode } from "react"
+import { Pagination } from "@/components/Pagination"
 import { CardShell } from "@/components/fleet/card-shell"
-import { Skeleton } from "@/components/Skeleton"
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeaderCell,
-  TableRow,
-} from "@/components/Table"
+import { Table, TableBody, TableCell, TableHead, TableHeaderCell, TableRow } from "@/components/Table"
 import { CardHead } from "./chrome"
 import { StatusBadge } from "./StatusBadge"
-import { formatDateTime, type Trip } from "./types"
+import type { Trip } from "./types"
 
 interface TripTableProps {
   trips: Trip[]
@@ -25,148 +16,65 @@ interface TripTableProps {
   emptyAction: ReactNode
 }
 
-type TripDates = Trip & {
-  dispatched_at?: string | null
-  created_at?: string | null
-  eta?: string | null
-  expected_delivery?: string | null
-  expected_at?: string | null
-  planned_date?: string | null
-  due_date?: string | null
-}
+const PAGE_SIZE = 10
 
-function pickupValue(trip: Trip): string {
-  const dates = trip as TripDates
-  const raw =
-    dates.dispatched_at ?? dates.created_at ?? trip.created_at ?? null
-  return raw ? formatDateTime(raw) : "Not tracked"
-}
+export function TripTable({ trips, loading, onOpen, renderActions, emptyAction }: TripTableProps) {
+  const [page, setPage] = useState(1)
+  const pageNumber = Math.min(page, Math.max(1, Math.ceil(trips.length / PAGE_SIZE)))
+  const rows = [...trips].sort((a, b) => b.id - a.id).slice((pageNumber - 1) * PAGE_SIZE, pageNumber * PAGE_SIZE)
 
-function expectedValue(trip: Trip): string {
-  const dates = trip as TripDates
-  const raw =
-    dates.eta ??
-    dates.expected_delivery ??
-    dates.expected_at ??
-    dates.planned_date ??
-    dates.due_date ??
-    null
-  return raw ? formatDateTime(raw) : "Not tracked"
-}
+  function actions(trip: Trip) {
+    const options = renderActions(trip)
+    if (!options) return null
+    return (
+      <details className="relative inline-block text-left">
+        <summary className="cursor-pointer rounded-md border border-border px-2 py-1 text-xs font-medium hover:bg-muted">Actions</summary>
+        <div className="absolute right-0 z-20 mt-1 flex w-max max-w-52 flex-col items-start gap-1 rounded-lg border border-border bg-card p-2 shadow-lg">{options}</div>
+      </details>
+    )
+  }
 
-export function TripTable({
-  trips,
-  loading,
-  onOpen,
-  renderActions,
-  emptyAction,
-}: TripTableProps) {
+  function view(trip: Trip) {
+    return <button type="button" aria-label={`View trip ${trip.id}`} onClick={() => onOpen(trip)} className="font-semibold text-primary hover:underline">#{trip.id}</button>
+  }
+
   return (
-    <CardShell as="section" aria-label="Trip register">
-      <CardHead
-        title="Trip register"
-        meta={loading ? "Loading…" : `${trips.length} ${trips.length === 1 ? "trip" : "trips"}`}
-      />
-      <div className="mt-4 overflow-x-auto">
-        <Table aria-label="Trip register">
-          <TableHead>
-            <TableRow>
-              <TableHeaderCell scope="col">Trip Number</TableHeaderCell>
-              <TableHeaderCell scope="col">Origin</TableHeaderCell>
-              <TableHeaderCell scope="col">Destination</TableHeaderCell>
-              <TableHeaderCell scope="col">Vehicle</TableHeaderCell>
-              <TableHeaderCell scope="col">Driver</TableHeaderCell>
-              <TableHeaderCell scope="col">Pickup</TableHeaderCell>
-              <TableHeaderCell scope="col">Expected delivery</TableHeaderCell>
-              <TableHeaderCell scope="col">Status</TableHeaderCell>
-              <TableHeaderCell scope="col">
-                <span className="sr-only">Row actions</span>
-                View
-              </TableHeaderCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {loading ? (
-              [0, 1, 2, 3, 4, 5].map((key) => (
-                <TableRow key={key}>
-                  <TableCell colSpan={9}>
-                    <Skeleton
-                      className="h-5 w-full motion-reduce:animate-none"
-                      aria-label="Loading trips"
-                    />
-                  </TableCell>
-                </TableRow>
-              ))
-            ) : trips.length === 0 ? (
+    <CardShell as="section" aria-label="Trip register" className="overflow-visible">
+      <CardHead title="Trip register" meta={loading ? "Loading…" : `${trips.length} trips`} />
+      {loading ? <p className="mt-4 text-sm text-muted-foreground" role="status">Loading trips…</p> : !rows.length ? (
+        <div className="space-y-3 py-8 text-center"><p className="text-sm">No trips match these filters.</p>{emptyAction}</div>
+      ) : <>
+        <div className="mt-3 hidden md:block">
+          <Table aria-label="Trip register" className="w-full table-fixed">
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={9}>
-                  <div className="flex flex-col items-center gap-2 py-10 text-center">
-                    <RiInboxLine
-                      className="size-8 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                    <p className="text-sm font-medium text-foreground">
-                      No trips match these filters
-                    </p>
-                    <p className="max-w-sm text-sm text-muted-foreground">
-                      Try a different search or status, or create a trip to get
-                      started.
-                    </p>
-                    {emptyAction}
-                  </div>
-                </TableCell>
+                <TableHeaderCell scope="col" className="w-16">Trip</TableHeaderCell>
+                <TableHeaderCell scope="col">Route</TableHeaderCell>
+                <TableHeaderCell scope="col" className="w-28">Vehicle</TableHeaderCell>
+                <TableHeaderCell scope="col" className="w-28">Status</TableHeaderCell>
+                <TableHeaderCell scope="col" className="w-24 text-right">Actions</TableHeaderCell>
               </TableRow>
-            ) : (
-              trips.map((trip) => (
-                <TableRow key={trip.id} className="cursor-pointer" onClick={() => onOpen(trip)}>
-                  <TableCell>
-                    <button
-                      type="button"
-                      onClick={() => onOpen(trip)}
-                      className="rounded font-mono font-semibold tabular-nums text-foreground underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                      aria-label={`Open details for trip ${trip.id}`}
-                    >
-                      #{trip.id}
-                    </button>
-                  </TableCell>
-                  <TableCell className="font-serif">{trip.source_name}</TableCell>
-                  <TableCell className="font-serif">
-                    {trip.destination_name}
-                  </TableCell>
-                  <TableCell className="font-serif">
-                    {trip.vehicle_reg}
-                  </TableCell>
-                  <TableCell className="font-mono tabular-nums">
-                    {trip.driver_license}
-                  </TableCell>
-                  <TableCell className="tabular-nums">
-                    {pickupValue(trip)}
-                  </TableCell>
-                  <TableCell className="tabular-nums">
-                    {expectedValue(trip)}
-                  </TableCell>
-                  <TableCell>
-                    <StatusBadge status={trip.status} />
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex flex-wrap items-center gap-2" onClick={(event) => event.stopPropagation()}>
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        onClick={() => onOpen(trip)}
-                        aria-label={`View trip ${trip.id}`}
-                      >
-                        View
-                      </Button>
-                      {renderActions(trip)}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+            </TableHead>
+            <TableBody>
+              {rows.map((trip) => <TableRow key={trip.id}>
+                <TableCell className="py-2">{view(trip)}</TableCell>
+                <TableCell className="whitespace-normal break-words py-2">{trip.source_name} → {trip.destination_name}</TableCell>
+                <TableCell className="break-words py-2">{trip.vehicle_reg}</TableCell>
+                <TableCell className="py-2"><StatusBadge status={trip.status} /></TableCell>
+                <TableCell className="py-2 text-right">{actions(trip)}</TableCell>
+              </TableRow>)}
+            </TableBody>
+          </Table>
+        </div>
+        <ul aria-label="Trip cards" className="mt-3 space-y-2 md:hidden">
+          {rows.map((trip) => <li key={trip.id} className="rounded-lg border border-border p-3">
+            <div className="flex items-center justify-between gap-2">{view(trip)}<StatusBadge status={trip.status} /></div>
+            <p className="mt-2 break-words text-sm">{trip.source_name} → {trip.destination_name}</p>
+            <div className="mt-2 flex items-center justify-between gap-2 text-sm text-muted-foreground">{trip.vehicle_reg}{actions(trip)}</div>
+          </li>)}
+        </ul>
+        <Pagination page={pageNumber} pageSize={PAGE_SIZE} total={trips.length} onPageChange={setPage} />
+      </>}
     </CardShell>
   )
 }

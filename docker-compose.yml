@@ -47,7 +47,10 @@ services:
     restart: unless-stopped
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_ENABLE_DEMO_SIGN_IN: ${NEXT_PUBLIC_ENABLE_DEMO_SIGN_IN:-false}
     restart: unless-stopped
 
   gateway:
@@ -84,6 +87,7 @@ services:
       BACKEND_URL: http://backend-go:8000
       SIM_ADMIN_EMAIL: ${SIM_ADMIN_EMAIL:-admin@transitops.com}
       SIM_ADMIN_PASSWORD: ${SEED_PASSWORD:-}
+      SIM_REPEAT_ROUTES: ${SIM_REPEAT_ROUTES:-1}
       SIM_LOW_FUEL_VEHICLE: ${SIM_LOW_FUEL_VEHICLE:-VH-1002}
     entrypoint: ["/simulator"]
     depends_on:
