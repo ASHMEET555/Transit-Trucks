@@ -2,4 +2,4 @@
 === RUN   TestCompulsory_PanicRecoveryAndRequestID
 --- PASS: TestCompulsory_PanicRecoveryAndRequestID (0.00s)
 PASS
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/app	0.073s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/app	0.073s

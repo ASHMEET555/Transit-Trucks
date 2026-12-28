@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/platform/httpx"
+	"github.com/ASHMEET555/haulline/backend-go/internal/platform/httpx"
 )
 
 type previewStat struct {

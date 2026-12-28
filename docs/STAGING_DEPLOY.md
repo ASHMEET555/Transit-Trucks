@@ -28,7 +28,7 @@ Keep PostgreSQL, Go, and Next.js off the public ports. Caddy is the only public 
 From a machine that can reach the staging origin:
 
 ```sh
-node scripts/validate-hosted.mjs --base https://staging.example.com --email fleet@transitops.com --password "$SEED_PASSWORD"
+node scripts/validate-hosted.mjs --base https://haulline.ashmeet.tech --email fleet@transitops.com --password "$SEED_PASSWORD"
 ```
 
 The script checks readiness, HTTPS login, `Secure`/`HttpOnly`/`SameSite=Lax` cookies, a protected endpoint, a WebSocket upgrade, live telemetry for `VH-1002`, and an OpenStreetMap tile. It does not replace the browser journeys.

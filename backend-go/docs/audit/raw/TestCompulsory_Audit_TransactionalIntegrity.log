@@ -2,4 +2,4 @@
 === RUN   TestCompulsory_Audit_TransactionalIntegrity
 --- PASS: TestCompulsory_Audit_TransactionalIntegrity (0.41s)
 PASS
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/app	0.480s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/app	0.480s

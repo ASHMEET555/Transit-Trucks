@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/realtime"
+	"github.com/ASHMEET555/haulline/backend-go/internal/realtime"
 )
 
 func TestHub_MissingOrDisallowedOrigin_Rejected403(t *testing.T) {

@@ -2,4 +2,4 @@
 === RUN   TestTickets_HashStorageNoPlaintext
 --- PASS: TestTickets_HashStorageNoPlaintext (0.05s)
 PASS
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/realtime	0.084s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/realtime	0.084s

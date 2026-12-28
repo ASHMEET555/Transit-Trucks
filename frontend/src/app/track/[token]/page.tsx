@@ -47,7 +47,7 @@ export default function PublicTrackPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 p-6">
-      <p className="text-sm text-muted-foreground">TransitOps customer tracking</p>
+      <p className="text-sm text-muted-foreground">haulline customer tracking</p>
       <h1 className="text-3xl font-semibold">Load status</h1>
       {error && <p role="alert" className="rounded-2xl border border-border bg-card p-4 text-sm">{error}</p>}
       {data && (

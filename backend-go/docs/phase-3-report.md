@@ -1,7 +1,7 @@
 # Phase 3 — Trip Dispatch Core: Implementation & Verification Report
 
 ## 1. Executive Summary
-Phase 3 establishes an ACID-compliant, concurrency-hardened trip dispatch engine for TransitOps. It resolves race conditions in resource allocation (vehicles and drivers) through strict global lock ordering, partial PostgreSQL unique indexes, idempotency key guarantees, resource-level authorization for drivers, and automated suggestion scoring.
+Phase 3 establishes an ACID-compliant, concurrency-hardened trip dispatch engine for haulline. It resolves race conditions in resource allocation (vehicles and drivers) through strict global lock ordering, partial PostgreSQL unique indexes, idempotency key guarantees, resource-level authorization for drivers, and automated suggestion scoring.
 
 ---
 

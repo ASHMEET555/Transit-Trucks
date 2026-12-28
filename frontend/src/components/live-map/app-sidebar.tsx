@@ -97,10 +97,10 @@ export function MobileAppNavigation({ role }: { role: string }) {
 export function AppSidebar({ role = "Fleet Manager" }: { role?: string }) {
   const { logout } = useProfile()
   return (
-    <aside aria-label="TransitOps navigation" className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card p-3 lg:flex">
-      <Link href="/dashboard" aria-label="TransitOps home" className="flex items-center gap-2 px-2 py-1 font-semibold">
+    <aside aria-label="haulline navigation" className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col gap-5 overflow-y-auto border-r border-border bg-card p-3 lg:flex">
+      <Link href="/dashboard" aria-label="haulline home" className="flex items-center gap-2 px-2 py-1 font-semibold">
         <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground"><Truck className="size-4" /></span>
-        TransitOps
+        haulline
       </Link>
       <Navigation role={role} />
       <button type="button" onClick={logout} className="mt-auto flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted">

@@ -12,11 +12,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/middleware"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/platform/httpx"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/rbac"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/realtime"
+	"github.com/ASHMEET555/haulline/backend-go/internal/auth"
+	"github.com/ASHMEET555/haulline/backend-go/internal/middleware"
+	"github.com/ASHMEET555/haulline/backend-go/internal/platform/httpx"
+	"github.com/ASHMEET555/haulline/backend-go/internal/rbac"
+	"github.com/ASHMEET555/haulline/backend-go/internal/realtime"
 )
 
 // simEnabled reports whether simulator-source ingest is accepted.

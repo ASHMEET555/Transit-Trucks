@@ -1,6 +1,8 @@
-# TransitOps
+# haulline
 
-TransitOps is a fleet-operations prototype built on Next.js, Go and PostgreSQL. In the demo, dispatchers manage drivers and vehicles, run trips through dispatch and closeout, and follow simulated truck positions on the live freight map.
+Planned hosted demo: [haulline.ashmeet.tech](https://haulline.ashmeet.tech).
+
+haulline is a fleet-operations prototype built on Next.js, Go and PostgreSQL. In the demo, dispatchers manage drivers and vehicles, run trips through dispatch and closeout, and follow simulated truck positions on the live freight map.
 
 ## Start the demo
 
@@ -15,7 +17,7 @@ Run these commands from the repository root using Docker Compose. Use a fresh de
    docker compose --env-file deploy/demo.env --profile demo up -d simulator
    ```
 
-3. Open [TransitOps](http://localhost:8080). Sign in as `fleet@transitops.com` and select **Fleet Manager**, or use `admin@transitops.com` and select **Admin** to show audit and user administration. Use the password you set in `SEED_PASSWORD`.
+3. Open [haulline](http://localhost:8080). Sign in as `fleet@transitops.com` and select **Fleet Manager**, or use `admin@transitops.com` and select **Admin** to show audit and user administration. Use the password you set in `SEED_PASSWORD`.
 4. Open [Live freight map](http://localhost:8080/live-map), select a vehicle, and inspect its progress and dispatch brief. The simulator posts positions every two seconds. Dashed lines indicate approximate geometry when a road route is unavailable.
 
 Readiness is available at [the gateway health endpoint](http://localhost:8080/readyz). Compose applies PostgreSQL migrations before Go starts. Caddy proxies browser requests and WebSocket upgrades to the same API origin.

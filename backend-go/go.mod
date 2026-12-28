@@ -1,4 +1,4 @@
-module github.com/ASHMEET555/Transit-Trucks/backend-go
+module github.com/ASHMEET555/haulline/backend-go
 
 go 1.26.10
 

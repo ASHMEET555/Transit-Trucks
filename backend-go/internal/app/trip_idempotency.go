@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/middleware"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/platform/httpx"
+	"github.com/ASHMEET555/haulline/backend-go/internal/middleware"
+	"github.com/ASHMEET555/haulline/backend-go/internal/platform/httpx"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 )

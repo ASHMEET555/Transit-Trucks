@@ -1,8 +1,8 @@
-# Handoff prompt for the next TransitOps agent
+# Handoff prompt for the next haulline agent
 
 ## Workspace and objective
 
-Work in `E:\Hackathons\odoo\Transit-Trucks` on the local `backend-go` branch of `ASHMEET555/Transit-Trucks`. Preserve the existing working-tree changes. Keep the current demo usable while taking on the priorities below. The user will handle public deployment. Retain the current landing page, working Go integration, and existing role boundaries.
+Work in `E:\Hackathons\odoo\haulline` on the local `backend-go` branch of `ASHMEET555/haulline`. Preserve the existing working-tree changes. Keep the current demo usable while taking on the priorities below. The user will handle public deployment. Retain the current landing page, working Go integration, and existing role boundaries.
 
 Read `README.md`, `docs/INTERVIEW_DEMO.md`, and `api/openapi.yaml` first. The app is Next.js, Go, PostgreSQL, Leaflet, and a Go vehicle simulator. Docker Compose runs migrations first and serves the API, WebSockets, and frontend on one origin through Caddy.
 

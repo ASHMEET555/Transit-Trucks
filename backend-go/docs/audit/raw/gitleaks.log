@@ -1,4 +1,4 @@
-﻿docker run --rm -v E:\Hackathons\odoo\Transit-Trucks\backend-go:/src zricethezav/gitleaks:latest detect --source /src --no-git
+﻿docker run --rm -v E:\Hackathons\odoo\haulline\backend-go:/src zricethezav/gitleaks:latest detect --source /src --no-git
 System.Management.Automation.RemoteException
     ○
     │╲

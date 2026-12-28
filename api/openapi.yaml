@@ -1,8 +1,8 @@
 openapi: 3.0.3
 info:
-  title: TransitOps Fleet Operations Platform API
+  title: haulline Fleet Operations Platform API
   version: 1.0.0
-  description: TransitOps backend operations API covering fleet registry, dispatch, maintenance, finance, user management, and health.
+  description: haulline backend operations API covering fleet registry, dispatch, maintenance, finance, user management, and health.
 servers:
   - url: http://localhost:8000
     description: Local development server

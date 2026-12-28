@@ -15,7 +15,7 @@ from app.core.realtime import fleet_events
 
 
 app = FastAPI(
-    title="TransitOps API Platform",
+    title="haulline API Platform",
     description="Backend engine for smart transit and fleet management infrastructure.",
     version="1.0.0"
 )
@@ -40,7 +40,7 @@ app.include_router(dashboard_router)
 
 @app.get("/")
 def read_root():
-    return {"status": "online", "system": "TransitOps Backend Architecture Operational"}
+    return {"status": "online", "system": "haulline Backend Architecture Operational"}
 
 
 @app.websocket("/ws/fleet")

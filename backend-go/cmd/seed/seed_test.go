@@ -9,7 +9,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth"
+	"github.com/ASHMEET555/haulline/backend-go/internal/auth"
 )
 
 func TestSeedProductionGuard(t *testing.T) {

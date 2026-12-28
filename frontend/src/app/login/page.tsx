@@ -22,17 +22,17 @@ type RoleType = (typeof ROLES)[number]
 const SLIDES = [
   {
     image: "/images/hero-truck.png",
-    alt: "TransitOps heavy transport vehicle on interstate highway",
+    alt: "haulline heavy transport vehicle on interstate highway",
     caption: "Real-time dispatch and fleet telemetry built for resilient freight operations.",
   },
   {
     image: "/images/rig.png",
-    alt: "TransitOps highway freight rig in transit",
+    alt: "haulline highway freight rig in transit",
     caption: "Precision tracking, automated maintenance scheduling, and verified KPI integrity.",
   },
   {
     image: "/images/van.png",
-    alt: "TransitOps electric logistics van at depot",
+    alt: "haulline electric logistics van at depot",
     caption: "Streamlined driver workflows and end-to-end operational visibility.",
   },
 ]
@@ -130,7 +130,7 @@ export default function LoginPage() {
           <div className="mx-auto w-full max-w-[380px] py-4">
             <div className="mb-6 text-center">
               <div
-                role="img" aria-label="TransitOps Logo"
+                role="img" aria-label="haulline Logo"
                 className="inline-flex size-11 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-md mb-4"
               >
                 <svg className="size-6" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" aria-hidden="true">
@@ -138,7 +138,7 @@ export default function LoginPage() {
                 </svg>
               </div>
               <h1 id="form-heading" className="text-[22px] font-bold tracking-tight text-foreground sm:text-[24px]">
-                Sign in to TransitOps
+                Sign in to haulline
               </h1>
               <p id="form-subheading" className="mx-auto mt-1 max-w-[300px] text-xs leading-relaxed text-muted-foreground sm:text-[13px]">
                 Enterprise dispatch, realtime operations, and compliance telemetry.
@@ -334,7 +334,7 @@ export default function LoginPage() {
           <div className="relative z-10 max-w-md">
             <div className="rounded-2xl border border-background/10 bg-foreground/40 p-6 backdrop-blur-md">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-signal px-2.5 py-0.5 text-[11px] font-semibold text-signal-foreground">
-                TransitOps Fleet
+                haulline Fleet
               </span>
               <p className="mt-3 text-sm font-medium leading-relaxed text-background/90">
                 {SLIDES[currentSlide].caption}

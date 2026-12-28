@@ -8,7 +8,7 @@ import (
 
 func buildInvoicePDF(number, billTo, terms, currency string, totalMinor int64, lines []invoiceLine, docs []string) []byte {
 	var body strings.Builder
-	body.WriteString("TransitOps Invoice\n")
+	body.WriteString("haulline Invoice\n")
 	body.WriteString("Number: " + number + "\n")
 	body.WriteString("Bill to: " + billTo + "\n")
 	body.WriteString("Terms: " + terms + "\n")

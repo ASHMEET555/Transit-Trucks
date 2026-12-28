@@ -6,7 +6,7 @@
 > All Phase 4 requirements (P4-01 through P4-27, M1–M14, M24–M27) have been verified with raw logs recorded under backend-go/docs/audit/raw/ and audited in backend-go/docs/audit/AUDIT.md. Exit gate requirements in TRANSITOPS_GO_PRODUCT_PLAN.md are marked complete.
 
 ## 1. Executive Summary
-Phase 4 closes the operational loop in TransitOps, delivering a complete maintenance workflow, normalized expenses with automated fuel migration, in-database SQL KPIs, a driver-specific personal dashboard, streamed CSV exports with formula injection protection, strict data minimization, and a centralized audit log reader.
+Phase 4 closes the operational loop in haulline, delivering a complete maintenance workflow, normalized expenses with automated fuel migration, in-database SQL KPIs, a driver-specific personal dashboard, streamed CSV exports with formula injection protection, strict data minimization, and a centralized audit log reader.
 
 Following the independent code review and gap audit (`docs/remediation-gap-audit.md`), all identified defects (P4-01 through P4-27) were remediated, verified with compulsory tests against PostgreSQL 16, and confirmed with the Next.js 15 frontend.
 
@@ -65,13 +65,13 @@ Following the independent code review and gap audit (`docs/remediation-gap-audit
 ### Go Test Suite (`CGO_ENABLED=0 go test -count=1 ./...`)
 Log: `docs/verification/go-test.log`
 ```
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/cmd/seed	0.972s
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/api	1.779s
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/app	107.058s
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth	0.288s
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/config	0.048s
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/middleware	0.092s
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/realtime	0.158s
+ok  	github.com/ASHMEET555/haulline/backend-go/cmd/seed	0.972s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/api	1.779s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/app	107.058s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/auth	0.288s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/config	0.048s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/middleware	0.092s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/realtime	0.158s
 ```
 - Total test status: **100% PASS**
 - `go vet ./...`: **Clean, zero warnings** (`docs/verification/go-vet.log`)

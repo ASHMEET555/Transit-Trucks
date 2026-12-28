@@ -1,10 +1,10 @@
-# TransitOps implementation prompt
+# haulline implementation prompt
 
 ## Assignment
 
-Build in `E:\Hackathons\odoo\Transit-Trucks`. Implement P0 below in order and run the browser acceptance test before starting P1. Use the existing Next.js App Router, Go app, PostgreSQL migrations, OpenAPI generators, and Compose/Caddy stack. Reuse the current trip lifecycle and application shell. Start from `6abe4c6` on a new branch and review/apply stash `9e95083` in an isolated worktree. The stash contains the client directory, staging setup, rules-based exception brief, and additional tests. Verify that code against a fresh database before adding features. Preserve the stash. Use the next unused migration number after recovery.
+Build in `E:\Hackathons\odoo\haulline`. Implement P0 below in order and run the browser acceptance test before starting P1. Use the existing Next.js App Router, Go app, PostgreSQL migrations, OpenAPI generators, and Compose/Caddy stack. Reuse the current trip lifecycle and application shell. Start from `6abe4c6` on a new branch and review/apply stash `9e95083` in an isolated worktree. The stash contains the client directory, staging setup, rules-based exception brief, and additional tests. Verify that code against a fresh database before adding features. Preserve the stash. Use the next unused migration number after recovery.
 
-**Competitive target.** Trucking with AI's carrier workflow turns paperwork into a dispatchable load, collects delivery proof, bills the customer, and settles driver pay. Its tracking connects ELDs and updates brokers. Its brokerage product separately handles carrier selection, covering loads, documentation, and receivables/payables. TransitOps already has dispatch, simulated tracking, trip completion, expenses and reports. The first implementation connects those existing features to intake, billing and settlements. [Carrier product](https://truckingwithai.com/carriers) · [Broker product](https://truckingwithai.com/brokers)
+**Competitive target.** Trucking with AI's carrier workflow turns paperwork into a dispatchable load, collects delivery proof, bills the customer, and settles driver pay. Its tracking connects ELDs and updates brokers. Its brokerage product separately handles carrier selection, covering loads, documentation, and receivables/payables. haulline already has dispatch, simulated tracking, trip completion, expenses and reports. The first implementation connects those existing features to intake, billing and settlements. [Carrier product](https://truckingwithai.com/carriers) · [Broker product](https://truckingwithai.com/brokers)
 
 ## P0 — implement this exact carrier workflow
 

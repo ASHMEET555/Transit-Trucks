@@ -14,8 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/platform/httpx"
+	"github.com/ASHMEET555/haulline/backend-go/internal/auth"
+	"github.com/ASHMEET555/haulline/backend-go/internal/platform/httpx"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 

@@ -12,13 +12,13 @@ const links = [
 
 export function Logo() {
   return (
-    <Link href="/" className="flex items-center gap-2" aria-label="TransitOps home">
+    <Link href="/" className="flex items-center gap-2" aria-label="haulline home">
       <span className="grid size-8 place-items-center rounded-full bg-primary text-primary-foreground">
         <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
           <path d="M4 7l8 10 8-10" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </span>
-      <span className="font-serif text-2xl leading-none tracking-tight">TransitOps</span>
+      <span className="font-serif text-2xl leading-none tracking-tight">haulline</span>
     </Link>
   )
 }

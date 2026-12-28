@@ -1,4 +1,4 @@
-# TransitOps — Go Backend Product Plan
+# haulline — Go Backend Product Plan
 
 **Audience:** the coding agent that will implement this, and the solo developer who will review it.
 **Starting point:** the Go port of the backend exists and the product already works end to end (Go API + Next.js/TypeScript frontend). The port reproduced the Python behavior faithfully, **including its known bugs**.
@@ -11,7 +11,7 @@
 
 ## 1. Product definition
 
-TransitOps is a fleet operations platform. A company registers vehicles and drivers, dispatches trips, tracks maintenance and costs, and watches live operational KPIs.
+haulline is a fleet operations platform. A company registers vehicles and drivers, dispatches trips, tracks maintenance and costs, and watches live operational KPIs.
 
 | Role | Can do |
 |---|---|

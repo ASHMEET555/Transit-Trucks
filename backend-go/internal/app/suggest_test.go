@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/rbac"
+	"github.com/ASHMEET555/haulline/backend-go/internal/rbac"
 )
 
 func TestSuggest_PureScoringFunction(t *testing.T) {

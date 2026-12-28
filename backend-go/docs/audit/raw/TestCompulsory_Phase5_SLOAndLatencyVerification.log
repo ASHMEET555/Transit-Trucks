@@ -9,4 +9,4 @@
     phase5_load_test.go:281: 3x Spike Test Results (Total Reqs: 225, Errors: 0, Error Rate: 0.00%)
 --- PASS: TestCompulsory_Phase5_SLOAndLatencyVerification (0.70s)
 PASS
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/app	0.785s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/app	0.785s

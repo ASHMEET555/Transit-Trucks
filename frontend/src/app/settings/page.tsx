@@ -236,7 +236,7 @@ export default function SettingsPage() {
                   Users
                 </h2>
                 <p className="mt-0.5 text-sm text-muted-foreground">
-                  Manage access to TransitOps accounts.
+                  Manage access to haulline accounts.
                 </p>
               </div>
               <Button

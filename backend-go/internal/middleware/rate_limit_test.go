@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/middleware"
+	"github.com/ASHMEET555/haulline/backend-go/internal/middleware"
 )
 
 func TestRateLimit_UntrustedPeerSpoofedXFF(t *testing.T) {

@@ -1,6 +1,6 @@
-# TransitOps Frontend
+# haulline Frontend
 
-Next.js client for the **TransitOps** Smart Transport Operations Platform (Odoo Hackathon 2026).
+Next.js client for the **haulline** Smart Transport Operations Platform (Odoo Hackathon 2026).
 
 This app talks to the FastAPI backend over JWT (`/api/*`). Full project docs and end-to-end setup live in the **[root README](../README.md)**.
 
@@ -121,5 +121,5 @@ frontend/
 
 - Start the **backend first**, then this app.
 - If pages show unauthorized / empty data, check the API is up and `BACKEND_URL` matches.
-- UI components originated from the [Tremor Planner](https://tremor.so) template; product branding and pages are TransitOps-specific.
+- UI components originated from the [Tremor Planner](https://tremor.so) template; product branding and pages are haulline-specific.
 - For architecture, seed data, and backend commands, see the [main project README](../README.md).

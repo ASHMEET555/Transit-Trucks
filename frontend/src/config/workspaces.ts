@@ -16,7 +16,7 @@ export const WORKSPACES: WorkspaceOption[] = [
 ]
 
 export const COMPANIES: CompanyOption[] = [
-  { id: 'transitops-primary', name: 'TransitOps Fleet' },
+  { id: 'transitops-primary', name: 'haulline Fleet' },
   { id: 'pacific-freight', name: 'Pacific Freight Lines' },
   { id: 'summit-logistics', name: 'Summit Express Logistics' },
 ]

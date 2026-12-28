@@ -1,4 +1,4 @@
-# TransitOps Go backend
+# haulline Go backend
 
 Requires Go 1.26.3 and PostgreSQL. Apply migrations with golang-migrate, then seed and run:
 

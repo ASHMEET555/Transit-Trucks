@@ -11,7 +11,7 @@ const geist = localFont({
 })
 
 export const metadata = {
-  title: "TransitOps Telematics & Fleet Intelligence",
+  title: "haulline Telematics & Fleet Intelligence",
   description: "Enterprise fleet intelligence, real-time dispatch, and telemetry.",
 }
 

@@ -15,13 +15,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/domain"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/middleware"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/platform/httpx"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/rbac"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/realtime"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/users"
+	"github.com/ASHMEET555/haulline/backend-go/internal/auth"
+	"github.com/ASHMEET555/haulline/backend-go/internal/domain"
+	"github.com/ASHMEET555/haulline/backend-go/internal/middleware"
+	"github.com/ASHMEET555/haulline/backend-go/internal/platform/httpx"
+	"github.com/ASHMEET555/haulline/backend-go/internal/rbac"
+	"github.com/ASHMEET555/haulline/backend-go/internal/realtime"
+	"github.com/ASHMEET555/haulline/backend-go/internal/users"
 	"github.com/gorilla/websocket"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -253,7 +253,7 @@ func (a *App) routes() {
 		if r.URL.Path == "/" && r.Method == http.MethodGet {
 			httpx.WriteJSON(w, http.StatusOK, map[string]any{
 				"status": "online",
-				"system": "TransitOps Backend Architecture Operational",
+				"system": "haulline Backend Architecture Operational",
 			})
 			return
 		}

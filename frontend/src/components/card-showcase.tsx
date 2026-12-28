@@ -41,7 +41,7 @@ export function CardShowcase() {
   return (
     <section id="cards" aria-labelledby="cards-title" className="py-20 lg:py-28">
       <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-foreground ring-1 ring-foreground/10">
-        {live ? "Live module cards from the TransitOps API" : failed ? "Live module cards unavailable" : "Loading live module cards"}
+        {live ? "Live module cards from the haulline API" : failed ? "Live module cards unavailable" : "Loading live module cards"}
       </div>
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-end">
         <div>

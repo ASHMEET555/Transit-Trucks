@@ -3,9 +3,9 @@
 > template-planner@0.1.0 test
 > node --test src/lib/__tests__/*.test.mjs --reporter=verbose
 
-(node:9172) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/Hackathons/odoo/Transit-Trucks/frontend/src/lib/idempotency.ts is not specified and it doesn't parse as CommonJS.
+(node:9172) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/Hackathons/odoo/haulline/frontend/src/lib/idempotency.ts is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to \\?\E:\Hackathons\odoo\Transit-Trucks\frontend\package.json.
+To eliminate this warning, add "type": "module" to \\?\E:\Hackathons\odoo\haulline\frontend\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
 ✔ Idempotency - RFC 4122 compliant UUID v4 generator format (8.632ms)
 ✔ Idempotency - Retried action sends identical Idempotency-Key; new action sends new key (0.4909ms)

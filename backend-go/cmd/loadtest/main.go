@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/app"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth"
+	"github.com/ASHMEET555/haulline/backend-go/internal/app"
+	"github.com/ASHMEET555/haulline/backend-go/internal/auth"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -87,7 +87,7 @@ func main() {
 	}
 
 	fmt.Println("==================================================")
-	fmt.Println(" TransitOps Phase 5 Load & SLO Verification Test")
+	fmt.Println(" haulline Phase 5 Load & SLO Verification Test")
 	fmt.Println("==================================================")
 
 	// 1. Warm-up

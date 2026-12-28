@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/platform/httpx"
+	"github.com/ASHMEET555/haulline/backend-go/internal/platform/httpx"
 )
 
 // The public demo reads only the synthetic fixture table. It never creates

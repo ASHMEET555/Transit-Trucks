@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/app"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/domain"
+	"github.com/ASHMEET555/haulline/backend-go/internal/app"
+	"github.com/ASHMEET555/haulline/backend-go/internal/auth"
+	"github.com/ASHMEET555/haulline/backend-go/internal/domain"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 )

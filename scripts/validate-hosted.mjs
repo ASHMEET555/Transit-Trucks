@@ -116,7 +116,7 @@ if (ticketRes.response.ok) {
 
 try {
   const tile = await fetch("https://tile.openstreetmap.org/3/2/3.png", {
-    headers: { "User-Agent": "TransitOps-staging-check/1.0" },
+    headers: { "User-Agent": "haulline-staging-check/1.0" },
   })
   record("map tiles", tile.ok, `status ${tile.status}`)
 } catch (error) {

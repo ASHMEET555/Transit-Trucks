@@ -27,7 +27,7 @@ export function CtaFooter() {
               href={loginHref("/dashboard")}
               className="mt-6 inline-flex items-center gap-2 rounded-full bg-sand px-6 py-3.5 text-sm font-medium text-foreground transition-transform hover:-translate-y-0.5"
             >
-              Sign in to TransitOps <ArrowUpRight className="size-4" aria-hidden="true" />
+              Sign in to haulline <ArrowUpRight className="size-4" aria-hidden="true" />
             </Link>
             <div className="mt-4">
               <Link href="/live-map" className="text-sm font-medium text-primary-foreground/90 underline-offset-4 hover:underline">
@@ -39,7 +39,7 @@ export function CtaFooter() {
       </section>
       <footer className="flex flex-col items-start justify-between gap-4 py-10 text-sm text-muted-foreground sm:flex-row sm:items-center">
         <Logo />
-        <p>© 2026 TransitOps. Built for the people who keep things moving.</p>
+        <p>© 2026 haulline. Built for the people who keep things moving.</p>
       </footer>
     </>
   )

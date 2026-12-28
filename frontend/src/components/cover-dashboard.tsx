@@ -94,7 +94,7 @@ export function CoverDashboard() {
   return (
     <section id="cover" aria-labelledby="cover-title" className="rounded-[40px] bg-canvas p-3 sm:p-5 lg:p-6">
       <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-sand px-3 py-1 text-xs font-semibold text-foreground ring-1 ring-foreground/10">
-        {live ? "Live fleet figures from the TransitOps API" : failed ? "Live figures unavailable — sign in for the dashboard" : "Loading live fleet figures"}
+        {live ? "Live fleet figures from the haulline API" : failed ? "Live figures unavailable — sign in for the dashboard" : "Loading live fleet figures"}
       </div>
       <div className="flex gap-5">
         <Rail signedIn={isAuthenticated} />

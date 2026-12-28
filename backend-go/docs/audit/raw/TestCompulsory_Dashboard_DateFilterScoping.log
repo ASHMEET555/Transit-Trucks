@@ -2,4 +2,4 @@
 === RUN   TestCompulsory_Dashboard_DateFilterScoping
 --- PASS: TestCompulsory_Dashboard_DateFilterScoping (0.19s)
 PASS
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/app	0.263s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/app	0.263s

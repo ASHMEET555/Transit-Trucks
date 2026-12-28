@@ -1,4 +1,4 @@
-# TransitOps — Local Setup (Current Codebase)
+# haulline — Local Setup (Current Codebase)
 
 Use this as the source of truth for running the project after the latest auth, analytics, seed data, and API wiring. Peers can copy sections into `README.md`.
 

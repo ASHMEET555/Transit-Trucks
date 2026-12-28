@@ -1,7 +1,7 @@
 # Frontend Design V2 Migration Report
 
 ## 1. Routes Built & Tested
-- `/`: Public landing page showcasing TransitOps hero, live cover dashboard preview, capability cards, and footer.
+- `/`: Public landing page showcasing haulline hero, live cover dashboard preview, capability cards, and footer.
 - `/login`: Full split-screen login page matching `code.html` layout with static Workspace selector, Company selector, 5-role segmented button group (`Admin`, `Fleet Manager`, `Driver`, `Safety Officer`, `Financial Analyst`), email, and password. Fully localized imagery from `frontend/public/images/`.
 - `/dashboard`: Unified operations dashboard with role-aware metrics, quick actions, fleet distribution overview, and real-time alerts.
 - `/trips`: Freight trips ledger with complete dispatch capabilities, table layout, status badges, and realtime updates via WebSocket / SSE.
@@ -26,12 +26,12 @@ All screenshots captured at 1440x900 desktop viewport (and 390x844 mobile viewpo
 - `role-finance.png`: Financial Analyst view (`/dashboard`)
 
 ## 3. Decisions (D1 - D10)
-- **D1 Brand**: TransitOps used consistently across all components, layout headers, footers, meta titles, and aria attributes.
+- **D1 Brand**: haulline used consistently across all components, layout headers, footers, meta titles, and aria attributes.
 - **D2 Routes**: Preserved existing route hierarchy (`/`, `/login`, `/dashboard`, `/trips`, `/live-map`, `/vehicles`, `/maintenance`, `/finance`, `/safety`, `/analytics`, `/audit`).
 - **D3 Data Wiring**: Kept strictly un-wired from production backend for Phase 5 design step. Components use sanitized truck & freight models; real API adapters remain ready for Step 2.
 - **D4 Workspaces & Companies**: Static options defined in `src/config/workspaces.ts`:
   - Workspaces: Default Workspace (`default`), US West Operations (`us-west`), US East Operations (`us-east`), Central Logistics (`central`).
-  - Companies: TransitOps Fleet (`transitops-fleet`), Pacific Freight Lines (`pacific-freight`), Summit Express Logistics (`summit-express`).
+  - Companies: haulline Fleet (`transitops-fleet`), Pacific Freight Lines (`pacific-freight`), Summit Express Logistics (`summit-express`).
 - **D5 Sample Data**: Stripped all fake metrics (e.g. `1.2M`, `98.6%`, `1,248`, `$48.2k`), driver names (`Kenji`, `Ryotaro`), and testimonials. Converted bus/passenger domain to commercial freight trucks.
 - **D6 Login Capabilities**: Sign up, social auth, and "Forgot password" links removed. Displayed explicit notice: *"Accounts are created by your administrator."*
 - **D7 External Dependencies**: Removed all remote CDNs (Tailwind CDN, Google Fonts, lh3.googleusercontent.com). Loaded Inter & Newsreader via `next/font/google` and local freight assets under `frontend/public/images/`.

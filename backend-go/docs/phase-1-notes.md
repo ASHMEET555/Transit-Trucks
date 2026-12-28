@@ -4,7 +4,7 @@
 
 | Method | Path | Handler File & Func | Current Role Check | Request Body | Response Body | Status Codes |
 |---|---|---|---|---|---|---|
-| `GET` | `/` | `internal/app/app.go:36` (inline) | None (Public) | None | `{"status": "online", "system": "TransitOps Backend Architecture Operational"}` | 200 |
+| `GET` | `/` | `internal/app/app.go:36` (inline) | None (Public) | None | `{"status": "online", "system": "haulline Backend Architecture Operational"}` | 200 |
 | `GET` | `/ws/fleet` | `internal/app/app.go:562` (`ws`) | None (Public / Unauthenticated WS) | WebSocket frames | WebSocket event frames (`trip.*`, `maintenance.*`, `expense.*`) | 101, 400 |
 | `POST` | `/api/auth/login` | `internal/app/auth.go:56` (`login`) | None (Public) | `application/x-www-form-urlencoded`: `username`, `password` | `{"access_token": string, "token_type": "bearer", "role": string}` | 200, 400, 422 |
 | `POST` | `/api/auth/register` | `internal/app/auth.go:71` (`register`) | None (Public, allows `role: Admin`) | JSON: `{"email": string, "password": string, "role": string}` | `{"message": string, "email": string, "role": string}` | 201, 400, 422, 500 |

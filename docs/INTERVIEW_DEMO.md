@@ -1,8 +1,8 @@
-# TransitOps interview walkthrough
+# haulline interview walkthrough
 
 ## Start with the dispatcher's job
 
-“I built TransitOps to give a small fleet one place to answer three questions. Can I dispatch this load with the trucks and drivers available? Where is it now? What needs attention before I close it out?”
+“I built haulline to give a small fleet one place to answer three questions. Can I dispatch this load with the trucks and drivers available? Where is it now? What needs attention before I close it out?”
 
 “I started with the operating workflow and its data. The application records trips, assignments and expenses in PostgreSQL. The simulator exercises the same authenticated ingest path that powers the map. For the interview I can show vehicle movement, a position going stale, and a dispatcher reviewing an exception.”
 
@@ -21,7 +21,7 @@
 | Assignment and trip lifecycle | Go validates availability, load capacity and licensing. A transactional transition updates trip, vehicle and driver records, with database constraints protecting active assignments. Mutation idempotency supports safe retries. |
 | Fleet and people | Vehicle and driver registries track availability and compliance data. The same vehicle has a maintenance and expense history across successive trips. A Driver account uses its linked license for scoped tracking. |
 | Telemetry | The simulator posts explicitly labeled reports. The API joins dispatched trips to a cached route and the latest position since dispatch, so reports from a previous run are excluded. The browser polls telemetry and uses WebSockets for operational changes. |
-| Routing and arrival | OSRM supplies cached geometry when available. TransitOps projects a position onto that geometry. It falls back to dashed approximate routes, and compares fresh ETA against a route baseline when it has OSRM duration. Customer-promised delivery windows are future data. |
+| Routing and arrival | OSRM supplies cached geometry when available. haulline projects a position onto that geometry. It falls back to dashed approximate routes, and compares fresh ETA against a route baseline when it has OSRM duration. Customer-promised delivery windows are future data. |
 | Reporting and audit | Cost and activity views draw from Go and PostgreSQL. Reports and export paths support business review. Role-based authorization and audit records support accountability. |
 | Exception workflow | The filter and brief use telemetry freshness, operational status, and named backend rules. The exception assistant returns structured evidence from those same facts. The draft stays under the operator's control. |
 
@@ -38,7 +38,7 @@ The dashboard previously rendered a static preview. Compose targeted a legacy Py
 
 ## How Trucking with AI overlaps
 
-| Workflow | TransitOps | Trucking with AI publicly describes |
+| Workflow | haulline | Trucking with AI publicly describes |
 | --- | --- | --- |
 | Dispatch | Fleet-side assignment suggestions and trip lifecycle | A custom carrier TMS combining load intake, dispatch and driver workflows. [Carrier product](https://truckingwithai.com/carriers) |
 | Visibility | Simulated GPS, internal live map, progress and exception review | ELD-based tracking and automated pickup and delivery updates for brokers. [Carrier product](https://truckingwithai.com/carriers) |

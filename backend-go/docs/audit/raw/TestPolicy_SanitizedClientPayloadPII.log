@@ -2,4 +2,4 @@
 === RUN   TestPolicy_SanitizedClientPayloadPII
 --- PASS: TestPolicy_SanitizedClientPayloadPII (0.00s)
 PASS
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/realtime	0.029s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/realtime	0.029s

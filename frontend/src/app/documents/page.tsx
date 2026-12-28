@@ -155,7 +155,7 @@ export default function DocumentsPage() {
       for (const [key, value] of Object.entries(fields)) payloadFields[key] = { value }
       const updated = await apiRequest<Doc>(`/documents/${selected.id}/review`, {
         method: "POST",
-        body: { decision, fields: payloadFields, notes: decision === "accepted" ? "Reviewed in TransitOps" : "Rejected in TransitOps" },
+        body: { decision, fields: payloadFields, notes: decision === "accepted" ? "Reviewed in haulline" : "Rejected in haulline" },
       })
       setSelected(updated)
       await load()

@@ -2,4 +2,4 @@
 === RUN   TestCompulsory_Audit_KeysetPagination
 --- PASS: TestCompulsory_Audit_KeysetPagination (0.22s)
 PASS
-ok  	github.com/ASHMEET555/Transit-Trucks/backend-go/internal/app	0.333s
+ok  	github.com/ASHMEET555/haulline/backend-go/internal/app	0.333s

@@ -15,9 +15,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/app"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/auth"
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/realtime"
+	"github.com/ASHMEET555/haulline/backend-go/internal/app"
+	"github.com/ASHMEET555/haulline/backend-go/internal/auth"
+	"github.com/ASHMEET555/haulline/backend-go/internal/realtime"
 )
 
 // TestCompulsory_EventDeliveryLatency verifies post-commit event delivery latency

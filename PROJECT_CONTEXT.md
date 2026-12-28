@@ -1,4 +1,4 @@
-# TransitOps — Full Project Context
+# haulline — Full Project Context
 
 > Single source of truth for the Odoo Hackathon 2026 project.  
 > Last updated: 2026-07-12  
@@ -8,7 +8,7 @@
 
 ## 1. What We Are Building
 
-**TransitOps** is an end-to-end **Smart Transport Operations Platform** for an **8-hour hackathon**.
+**haulline** is an end-to-end **Smart Transport Operations Platform** for an **8-hour hackathon**.
 
 ### Problem
 Logistics teams still run on spreadsheets and manual logbooks. That causes:
@@ -192,7 +192,7 @@ TransitOps_Odoo2026/
 │   ├── src/components/      # Tremor-style UI primitives + charts
 │   └── src/data/data.ts     # Dummy quote data (template leftover)
 │
-├── TransitOps Smart Transport Operations Platform.pdf
+├── haulline Smart Transport Operations Platform.pdf
 └── README.md
 ```
 
@@ -297,7 +297,7 @@ Already defined on `BaseRepository` / implemented in `SQLiteRepository`:
 - Recharts available for analytics charts
 
 ### What does **not** exist yet (critical gaps)
-- No TransitOps routes (`/dashboard`, `/fleet`, `/drivers`, `/trips`, `/maintenance`, `/finance`)
+- No haulline routes (`/dashboard`, `/fleet`, `/drivers`, `/trips`, `/maintenance`, `/finance`)
 - No Login page / AuthContext / JWT storage
 - No Axios/fetch API service layer wired to FastAPI
 - No RBAC-aware sidebar
@@ -306,7 +306,7 @@ Already defined on `BaseRepository` / implemented in `SQLiteRepository`:
 - No `services/api` / endpoints mapping
 
 ### Screenshots shared (WhatsApp)
-UI shell shown as **TransitOps** with nav: Dashboard / Fleet / Drivers and footer role **Fleet Manager**, empty dashboard body.  
+UI shell shown as **haulline** with nav: Dashboard / Fleet / Drivers and footer role **Fleet Manager**, empty dashboard body.
 That branding is **not fully reflected in the current checked-in frontend** (still Planner/Innovex). Treat screenshots as target direction / teammate WIP to align with.
 
 ### How to run frontend
@@ -345,7 +345,7 @@ pnpm run dev
 |------|-------|
 | Layout shell + dark mode | Done (template) |
 | Charts components | Done (reusable) |
-| TransitOps rebrand + nav | **Needed** |
+| haulline rebrand + nav | **Needed** |
 | Auth UI + protected routes | **Needed** |
 | Fleet / Drivers pages | **Needed** |
 | Trip dispatch UI | **Needed** |
@@ -472,7 +472,7 @@ When tasks arrive: plan first → implement → keep this file updated if archit
 | Trip rules | `backend/app/modules/trips.py` |
 | Frontend shell | `frontend/src/app/layout.tsx` |
 | Sidebar | `frontend/src/components/ui/navigation/AppSidebar.tsx` |
-| Problem statement | `TransitOps Smart Transport Operations Platform.pdf` |
+| Problem statement | `haulline Smart Transport Operations Platform.pdf` |
 
 ---
 

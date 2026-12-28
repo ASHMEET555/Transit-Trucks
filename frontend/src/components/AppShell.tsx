@@ -170,7 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const role = currentProfile?.role || "Fleet Manager"
   const name = currentProfile?.name || "Operator"
   const workspaceName = sessionLabel(workspaceId, WORKSPACES, "Default workspace")
-  const companyName = sessionLabel(companyId, COMPANIES, "TransitOps fleet")
+  const companyName = sessionLabel(companyId, COMPANIES, "haulline fleet")
 
   return (
     <div className="flex min-h-screen bg-canvas">

@@ -1,8 +1,8 @@
-# TransitOps carrier launch brief
+# haulline carrier launch brief
 
 ## Objective
 
-Build a carrier operations product in `E:\Hackathons\odoo\Transit-Trucks`. The first release should complete one workflow from a broker rate confirmation through dispatch, proof of delivery, invoicing, and driver settlement. Restore the earlier TransitOps landing design using the project's own components and assets. Use publicly described competitor capabilities to identify gaps and implement them in the TransitOps interface.
+Build a carrier operations product in `E:\Hackathons\odoo\haulline`. The first release should complete one workflow from a broker rate confirmation through dispatch, proof of delivery, invoicing, and driver settlement. Restore the earlier haulline landing design using the project's own components and assets. Use publicly described competitor capabilities to identify gaps and implement them in the haulline interface.
 
 ## Recover and verify existing work first
 

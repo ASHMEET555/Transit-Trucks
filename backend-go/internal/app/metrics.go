@@ -11,7 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/ASHMEET555/Transit-Trucks/backend-go/internal/platform/httpx"
+	"github.com/ASHMEET555/haulline/backend-go/internal/platform/httpx"
 )
 
 var defaultHistogramBuckets = []float64{0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10}
@@ -189,7 +189,7 @@ func (a *App) handleMetrics(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	var b strings.Builder
 
-	b.WriteString("# TransitOps Production Prometheus Metrics\n\n")
+	b.WriteString("# haulline Production Prometheus Metrics\n\n")
 
 	// 1. In-flight requests
 	b.WriteString("# HELP http_in_flight_requests Current number of HTTP requests being processed.\n")

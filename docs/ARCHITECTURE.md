@@ -1,12 +1,12 @@
-# TransitOps System Architecture
+# haulline System Architecture
 
 ## Overview
-TransitOps is a fleet and trip management platform built with a high-concurrency Go backend (`backend-go/`) and a Next.js 15 TypeScript frontend (`frontend/`). This document defines the domain rules, concurrency guarantees, and lifecycle constraints for the trip dispatch engine.
+haulline is a fleet and trip management platform built with a high-concurrency Go backend (`backend-go/`) and a Next.js 15 TypeScript frontend (`frontend/`). This document defines the domain rules, concurrency guarantees, and lifecycle constraints for the trip dispatch engine.
 
 ---
 
 ## 1. Driver License & Vehicle Compatibility Matrix
-TransitOps enforces driver licensing rules at dispatch time. A driver's license category must qualify them to operate the assigned vehicle type:
+haulline enforces driver licensing rules at dispatch time. A driver's license category must qualify them to operate the assigned vehicle type:
 
 | Driver License Category | Permitted Vehicle Types |
 | :--- | :--- |
@@ -34,7 +34,7 @@ If a driver's category is insufficient for the vehicle type, dispatch fails with
 ---
 
 ## 4. Idempotency Key Semantics
-TransitOps provides at-least-once safety with exact-once execution semantics via the `Idempotency-Key` HTTP header.
+haulline provides at-least-once safety with exact-once execution semantics via the `Idempotency-Key` HTTP header.
 
 1. **Storage & Scope**: Keys are stored in the `idempotency_keys` table scoped by `user_id` and `key`, along with the request route, SHA-256 payload hash, HTTP status code, and serialized response body.
 2. **Replay**: When a request arrives with an existing key within 24 hours:
@@ -46,7 +46,7 @@ TransitOps provides at-least-once safety with exact-once execution semantics via
 ---
 
 ## 5. Global Lock Order & Concurrency Control
-To prevent database deadlocks across high-concurrency dispatch, complete, and cancel operations, TransitOps enforces a strict global acquisition order:
+To prevent database deadlocks across high-concurrency dispatch, complete, and cancel operations, haulline enforces a strict global acquisition order:
 
 $$\text{Vehicle} \rightarrow \text{Driver} \rightarrow \text{Trip}$$
 
