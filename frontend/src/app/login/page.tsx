@@ -9,10 +9,8 @@ import { useProfile } from "@/lib/ProfileContext"
 import { COMPANIES, WORKSPACES } from "@/config/workspaces"
 import { safeNextPath } from "@/lib/safeNext"
 
-const hostedDemo = process.env.NEXT_PUBLIC_ENABLE_DEMO_SIGN_IN === "true"
-const demoAccount = hostedDemo
-  ? { email: "demo@haulline.ashmeet.tech", password: "HaullineDemo2026!" }
-  : { email: "fleet@transitops.com", password: "TransitOps2026!" }
+const HOSTED_DEMO = { email: "demo@haulline.ashmeet.tech", password: "HaullineDemo2026!", readOnly: true }
+const LOCAL_DEMO = { email: "fleet@transitops.com", password: "TransitOps2026!", readOnly: false }
 
 const ROLES = [
   "Admin",
@@ -53,11 +51,16 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [currentSlide, setCurrentSlide] = useState(0)
-  const [demoEnabled, setDemoEnabled] = useState(hostedDemo)
+  const [demoAccount, setDemoAccount] = useState(
+    process.env.NEXT_PUBLIC_ENABLE_DEMO_SIGN_IN === "true" ? HOSTED_DEMO : null,
+  )
 
   useEffect(() => {
-    if (["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname)) {
-      setDemoEnabled(true)
+    const { hostname } = window.location
+    if (hostname === "haulline.ashmeet.tech") {
+      setDemoAccount(HOSTED_DEMO)
+    } else if (["localhost", "127.0.0.1", "[::1]"].includes(hostname)) {
+      setDemoAccount(LOCAL_DEMO)
     }
   }, [])
 
@@ -159,7 +162,7 @@ export default function LoginPage() {
               </div>
             )}
 
-            {demoEnabled && (
+            {demoAccount && (
               <section aria-label="Demo access" className="mb-6 rounded-xl border border-border bg-muted p-4">
                 <button
                   type="button"
@@ -169,7 +172,7 @@ export default function LoginPage() {
                 >
                   Sign in with demo
                 </button>
-                <p className="mt-2 text-center text-xs text-muted-foreground">{hostedDemo ? "Explore the sample fleet with read-only Fleet Manager access." : "Explore the sample fleet as a Fleet Manager."}</p>
+                <p className="mt-2 text-center text-xs text-muted-foreground">{demoAccount.readOnly ? "Explore the sample fleet with read-only Fleet Manager access." : "Explore the sample fleet as a Fleet Manager."}</p>
               </section>
             )}
 
