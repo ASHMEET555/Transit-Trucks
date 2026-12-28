@@ -2,96 +2,156 @@
 
 **Fleet operations software for trucking carriers.** Manage trucks, drivers, and loads from dispatch through billing and driver pay.
 
-[**Open haulline**](https://haulline.ashmeet.tech/) · [Sign in](https://haulline.ashmeet.tech/login) · [Explore features](#product-features) · [View architecture](#system-architecture)
+[**Open haulline**](https://haulline.ashmeet.tech/) · [Sign in](https://haulline.ashmeet.tech/login) · [Product features](#product-features) · [System architecture](#system-architecture)
 
-![haulline Fleet Operations dashboard with a live freight map, fleet counts, and an attention queue](docs/product/fleet-operations.jpg)
+![Animated haulline product preview showing the fleet dashboard, live freight map, trip board, and document workspace](docs/product/product-preview.gif)
 
-## Fleet at a glance
+[View the fleet dashboard as a still image](docs/product/fleet-operations.jpg)
 
 | Vehicles | Drivers | Dispatched trucks | Cached road corridors |
 | :---: | :---: | :---: | :---: |
 | **50** | **40** | **24** | **10** |
 
-These figures describe the hosted sample fleet at verification. Truck positions are simulated, and dispatch counts change as trips close.
+Hosted sample fleet at verification. GPS positions are simulated, and dispatch counts change as trips close.
 
 ## Product features
 
-| | |
-| --- | --- |
-| **Fleet operations**<br>See dispatched and draft trips, available vehicles, completion rates, and the issues that need attention. | **Dispatch and trip management**<br>Assign vehicles and drivers, dispatch loads, and manage trips from the board or searchable register. |
-| **Live freight map**<br>Find trucks, inspect route progress and GPS freshness, and review exceptions such as low fuel or route deviations. | **Customer tracking**<br>Share a shipment status link with customers. Set its expiry or revoke it when access is no longer needed. |
-| **Document intake**<br>Upload rate confirmations, bills of lading, and proof of delivery. Review extracted fields and use approved rate confirmations to create draft trips. | **Delivery and detention**<br>Record stop arrivals and departures, review proof of delivery, and approve eligible detention charges for billing. |
-| **Invoicing and receivables**<br>Prepare and issue invoices, download PDF packets, record partial or full payments, and export receivables. | **Driver settlements**<br>Configure pay rules, preview pay for a period, approve settlement runs, and export statements. |
-| **Fleet and client records**<br>Manage vehicles, drivers, clients, maintenance work, licensing dates, and availability. | **Costs, reports, and controls**<br>Track fuel and maintenance expenses, compare cost per kilometre, export reports, and review account permissions and audit history. |
+### Dispatch and fleet operations
 
-## Use haulline
+[Open the trip board](https://haulline.ashmeet.tech/trips)
 
-1. [Open the hosted app](https://haulline.ashmeet.tech/login) and sign in with the role assigned to your account. For a new account, ask your workspace administrator to provision access.
-2. Start in **Fleet Operations** for the fleet snapshot, live map, and attention queue. Open **Trips** to manage assigned loads or **Fleet** to view vehicles, drivers, and maintenance.
-3. Use **Documents** for shipment paperwork and **Finance** for invoices, receivables, and settlements, according to your role.
+![haulline trip board showing loads grouped by dispatch status](docs/product/dispatch.jpg)
+
+- **Plan and dispatch loads.** Assign a vehicle and driver, review route and load details, and track drafts, dispatched loads, completed trips, and cancellations on the board.
+- **See where to act.** Fleet Operations brings together current dispatch counts, vehicle availability, recent activity, and issues such as missing delivery paperwork.
+- **Manage the fleet.** Keep vehicle, driver, and client records together with licensing dates, maintenance history, and availability.
+
+### Live tracking and customer visibility
+
+[Open the freight map](https://haulline.ashmeet.tech/live-map)
+
+![haulline freight map with truck markers, road routes, and the dispatched-truck list](docs/product/live-freight.jpg)
+
+- **Follow the trip.** Inspect truck position, route progress, estimated arrival, telemetry source, and GPS freshness. Select a truck to focus on its route and dispatch brief.
+- **Review exceptions.** See available signals for low fuel, stale positions, and route deviation, with evidence attached to the trip.
+- **Share shipment status.** Create an expiring customer tracking link and revoke it when access is no longer needed.
+
+### Documents, invoices, and driver pay
+
+[Open documents](https://haulline.ashmeet.tech/documents) · [Open finance](https://haulline.ashmeet.tech/finance)
+
+![haulline document workspace for uploading, extracting, and reviewing freight paperwork](docs/product/documents.jpg)
+
+- **Turn paperwork into work.** Upload rate confirmations, bills of lading, and proof of delivery. Review extracted fields and use an accepted rate confirmation to create a draft trip.
+- **Connect delivery to billing.** Record stop events, review proof of delivery, and approve eligible detention charges. Issue invoices, download PDF packets, record partial or full payments, and export receivables.
+- **Close out fleet costs and pay.** Track expenses and cost per kilometre. Apply driver pay rules, review settlement lines, approve runs, and export statements.
 
 ## System architecture
 
+The diagram separates the browser, the Go application, and the services that supply routes, map tiles, and simulated vehicle positions. Dashed arrows show telemetry and event delivery.
+
 ```mermaid
 flowchart TB
-    User["Fleet teams, drivers and finance"] --> Web["Next.js web app · AWS Amplify"]
-    Customer["Customers with a tracking link"] --> Web
+    Ops["Dispatch, drivers, safety and finance"]
+    Customer["Customer with an expiring tracking link"]
 
-    Web -->|"HTTPS requests and WebSocket updates"| Gateway["Caddy HTTPS gateway · AWS EC2"]
+    subgraph Hosting["Browser and hosting"]
+        Web["Next.js on AWS Amplify"]
+        Map["Leaflet freight map"]
+        Desk["Operations, documents and finance"]
+        Track["Limited customer tracking view"]
+        Web --- Map
+        Web --- Desk
+        Web --- Track
+    end
+    Ops --> Web
+    Customer --> Track
 
-    subgraph Backend["AWS EC2 · Application services"]
-        Gateway --> API["Go API · Sessions, roles and audit"]
-        API --> Fleet["Dispatch, fleet and tracking"]
-        API --> Billing["Invoices, payments and settlements"]
-        API --> Documents["Document intake and review"]
-        Documents --> Jobs["Extraction worker · OCR and PDF text"]
-        Documents --> Files[("Persistent document storage")]
-        Jobs --> Files
-        Simulator["GPS simulator"] --> Fleet
+    subgraph Compute["AWS EC2 application host"]
+        direction TB
+        Gateway["Caddy HTTPS gateway"]
+        Entry["Go HTTP API"]
+        Access["Session validation, role checks and audit"]
+        Public["Tracking token validation"]
+        Gateway --> Entry
+        Entry --> Access
+        Entry --> Public
+
+        subgraph Services["Operational services"]
+            Trips["Dispatch, trips and stop events"]
+            Fleet["Fleet, drivers and maintenance"]
+            GPS["Position intake and route progress"]
+            Events["WebSocket event delivery"]
+        end
+        subgraph Finance["Documents and finance"]
+            Intake["Rate confirmation, BOL and POD intake"]
+            OCR["Background PDF text and OCR worker"]
+            Review["Extraction and delivery review"]
+            Bill["Invoices, detention and payments"]
+            Pay["Driver pay rules and settlements"]
+        end
+        Access --> Trips & Fleet & GPS & Intake & Bill & Pay
+        Public --> GPS
+        GPS -.-> Events
+        Intake -->|"Queue extraction"| OCR
+        OCR -->|"Extracted fields"| Review
+        Review -->|"Accepted rate confirmation"| Trips
+        Review -->|"Accepted POD"| Bill
+        Trips -->|"Stop events and closeout"| Bill & Pay
+        Trips -->|"Assignment and lifecycle changes"| Events
     end
 
-    Fleet --> DB[("PostgreSQL · Trips, telemetry and route cache")]
-    Billing --> DB
-    Documents --> DB
-    Jobs --> DB
-    API --> DB
-    LaneData["Cached OSRM road geometry"] --> DB
-    Tiles["OpenStreetMap tiles"] --> Web
+    Desk -->|"HTTPS API requests"| Gateway
+    Map -->|"Load positions and route geometry"| Gateway
+    Track -->|"Token-scoped status request"| Gateway
+    Events -.->|"WebSocket via Caddy"| Web
 
-    classDef surface fill:#e6f2f0,stroke:#185261,color:#142c33
-    classDef service fill:#faf0e7,stroke:#a52432,color:#342422
-    classDef storage fill:#edf1fa,stroke:#405985,color:#202940
-    class Web,Gateway surface
-    class API,Fleet,Billing,Documents,Jobs,Simulator service
-    class DB,Files storage
+    subgraph Storage["Persistent data"]
+        PG[("PostgreSQL · trips, positions, jobs and finance")]
+        Files[("Document storage · uploaded files")]
+    end
+    Trips & Fleet & GPS & Review & Bill & Pay --> PG
+    Intake --> PG & Files
+    Files --> OCR
+
+    Sim["GPS simulator"] -.->|"Position updates"| GPS
+    Routes["OSRM road geometry"] -->|"Cache seeded corridors"| PG
+    Tiles["OpenStreetMap tiles"] --> Map
+
+    classDef ui fill:#e3f4f1,stroke:#18635d,color:#102d29
+    classDef core fill:#eaf0ff,stroke:#355ca8,color:#172643
+    classDef flow fill:#fff0e5,stroke:#a94b27,color:#442316
+    classDef store fill:#f3eafb,stroke:#704b96,color:#2c1b3d
+    class Web,Map,Desk,Track ui
+    class Gateway,Entry,Access,Public,Trips,Fleet,GPS,Events core
+    class Intake,OCR,Review,Bill,Pay flow
+    class PG,Files store
 ```
+
+[Product features](#product-features) · [Build highlights](#build-highlights) · [Backend engineering reference](https://github.com/ASHMEET555/haulline/blob/backend-go/README.md)
 
 ## Build highlights
 
-| Area | What haulline implements |
-| --- | --- |
-| **Telemetry and routing** | The Go API ingests positions, tracks freshness, and distributes fleet events over WebSockets. Cached OSRM road geometry supplies the seeded lanes. The simulator advances trucks along those routes and reports speed, bearing, fuel, and driving time. |
-| **Dispatch and exception review** | Vehicle and driver assignments feed a trip lifecycle from draft through closeout. Rules surface issues such as low fuel, stale GPS, and route deviations so operators can review the underlying signal. |
-| **Documents and billing** | A background worker extracts text from PDFs and images. Dispatch reviews the fields and matches proof of delivery before finance issues an invoice. |
-| **Fleet costs and settlements** | PostgreSQL links trip mileage and expenses to each vehicle for cost reporting. Pay rules generate settlement lines that finance can preview, approve, and export. |
-| **Hosted delivery** | Amplify builds the Next.js frontend from the launch branch. An EC2 host runs the Go API, document processing, simulator, and PostgreSQL. |
+### A map that can explain a position
 
-## Access by role
+A GPS report flows through the Go API with a source and timestamp. The service matches the position to cached road geometry to derive trip progress and distance remaining. Leaflet uses that result to draw the route and orient the truck marker, while the freight map shows whether the position is fresh. The simulator supplies GPS and vehicle telemetry for the hosted sample fleet.
 
-| Role | Typical access |
-| --- | --- |
-| **Fleet Manager** | Fleet and driver records, dispatch, live tracking, and document review |
-| **Driver** | Assigned trips, stop events, and delivery paperwork |
-| **Financial Analyst** | Invoices, payments, settlements, and finance exports |
-| **Safety Officer** | Safety and compliance records |
-| **Admin** | User administration and operational oversight |
+### A review step between extraction and billing
 
-The API enforces role checks on protected routes. Customer tracking links provide a limited view of a single shipment.
+Uploads enter a background extraction queue. The worker reads PDF text or uses OCR, then exposes extracted fields for review. An accepted rate confirmation can become a draft trip. An accepted proof of delivery and a bill-to client are required before invoicing. Payments and approved settlements remain separate records with their own exports.
 
-## Engineering reference
+### Cost and pay linked to completed work
 
-See the [backend branch README](https://github.com/ASHMEET555/haulline/blob/backend-go/README.md) for the original telemetry architecture, simulator design, and verification matrix. The diagram above describes the current hosted product.
+Fleet reporting connects fuel and maintenance expenses to individual vehicles. Completed-trip odometer readings provide the distance for per-kilometre costs. Driver settlements use configured pay rules and an approval step before the statement is exported.
+
+### Role-based access in the API
+
+Fleet managers work dispatch and fleet records. Drivers work assigned trips and paperwork. Finance handles invoices and driver settlements. Administrative actions and customer tracking links have separate access checks.
+
+## Use haulline
+
+[Sign in to the hosted app](https://haulline.ashmeet.tech/login) with the role assigned to your account. For a new account, ask your workspace administrator to provision access. Start with **Fleet Operations** for the fleet snapshot, then open **Trips**, **Documents**, or **Finance** for the work you need to do.
 
 ## License
 
-Released under the [MIT License](LICENSE). The repository license credits **Ashmeet Singh** and retains the existing copyright notice for **Gaurav**. The frontend includes [Tremor Labs components under MIT](frontend/LICENSE.md). Map data is attributed to [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Released under the [MIT License](LICENSE), with copyright credit to **Ashmeet Singh Sandhu** and the existing notice for **Gaurav** retained. The frontend includes [Tremor Labs components under MIT](frontend/LICENSE.md). Map data is attributed to [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
