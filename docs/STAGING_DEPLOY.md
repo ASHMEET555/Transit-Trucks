@@ -76,3 +76,5 @@ Record p95 from a dedicated run. Local numbers in `docs/PERFORMANCE.md` are not 
 - PostgreSQL and uploaded documents use persistent Docker volumes. The server, simulator, database and HTTPS gateway restart with Docker. Keep the instance running while sharing the demo.
 - Use AWS Systems Manager Session Manager to administer the backend. The deployment environment lives in /etc/haulline.env and is readable only by root. The seed credentials are for the hosted sample database.
 - A dedicated OSRM endpoint can provide road-following routes. Until one is configured, the seed and simulator use approximate routes.
+
+Visitors can choose **Sign in with demo** on the hosted login page. This shared Fleet Manager account can view sample data and the live map. Use a private fleet account for writes.
