@@ -6,6 +6,14 @@
 
 ![haulline Fleet Operations dashboard with a live freight map, fleet counts, and an attention queue](docs/product/fleet-operations.jpg)
 
+## Fleet at a glance
+
+| Vehicles | Drivers | Dispatched trucks | Cached road corridors |
+| :---: | :---: | :---: | :---: |
+| **50** | **40** | **24** | **10** |
+
+These figures describe the hosted sample fleet at verification. Truck positions are simulated, and dispatch counts change as trips close.
+
 ## Product features
 
 | | |
@@ -58,6 +66,32 @@ flowchart TB
     class DB,Files storage
 ```
 
+## Build highlights
+
+| Area | What haulline implements |
+| --- | --- |
+| **Telemetry and routing** | The Go API ingests positions, tracks freshness, and distributes fleet events over WebSockets. Cached OSRM road geometry supplies the seeded lanes. The simulator advances trucks along those routes and reports speed, bearing, fuel, and driving time. |
+| **Dispatch and exception review** | Vehicle and driver assignments feed a trip lifecycle from draft through closeout. Rules surface issues such as low fuel, stale GPS, and route deviations so operators can review the underlying signal. |
+| **Documents and billing** | A background worker extracts text from PDFs and images. Dispatch reviews the fields and matches proof of delivery before finance issues an invoice. |
+| **Fleet costs and settlements** | PostgreSQL links trip mileage and expenses to each vehicle for cost reporting. Pay rules generate settlement lines that finance can preview, approve, and export. |
+| **Hosted delivery** | Amplify builds the Next.js frontend from the launch branch. An EC2 host runs the Go API, document processing, simulator, and PostgreSQL. |
+
+## Access by role
+
+| Role | Typical access |
+| --- | --- |
+| **Fleet Manager** | Fleet and driver records, dispatch, live tracking, and document review |
+| **Driver** | Assigned trips, stop events, and delivery paperwork |
+| **Financial Analyst** | Invoices, payments, settlements, and finance exports |
+| **Safety Officer** | Safety and compliance records |
+| **Admin** | User administration and operational oversight |
+
+The API enforces role checks on protected routes. Customer tracking links provide a limited view of a single shipment.
+
+## Engineering reference
+
+See the [backend branch README](https://github.com/ASHMEET555/haulline/blob/backend-go/README.md) for the original telemetry architecture, simulator design, and verification matrix. The diagram above describes the current hosted product.
+
 ## License
 
-The repository is released under the [MIT License](LICENSE). Copyright © 2026 Gaurav, as stated in the repository license. The frontend includes [Tremor Labs components under MIT](frontend/LICENSE.md). Map data is attributed to [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
+Released under the [MIT License](LICENSE). The repository license credits **Ashmeet Singh** and retains the existing copyright notice for **Gaurav**. The frontend includes [Tremor Labs components under MIT](frontend/LICENSE.md). Map data is attributed to [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).
