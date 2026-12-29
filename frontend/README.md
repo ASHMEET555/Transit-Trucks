@@ -1,4 +1,4 @@
-# Hauline frontend
+# Haulline frontend
 
 The web application for **Hauline**, a fleet operations platform for trucking carriers.
 
