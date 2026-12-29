@@ -1,4 +1,4 @@
-# haulline
+# Hauline
 
 **Fleet operations software for trucking carriers.** Manage trucks, drivers, and loads from dispatch through billing and driver pay.
 
