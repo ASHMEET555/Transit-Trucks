@@ -1,4 +1,4 @@
-# Hauline Go backend
+# Haulline Go backend
 
 The Hauline HTTP API and background services are implemented in Go. The backend uses PostgreSQL for application data and exposes the API consumed by the Next.js frontend.
 
