@@ -1,52 +1,28 @@
-# haulline Frontend
+# Hauline frontend
 
-Next.js client for the **haulline** Smart Transport Operations Platform (Odoo Hackathon 2026).
+The web application for **Hauline**, a fleet operations platform for trucking carriers.
 
-This app talks to the FastAPI backend over JWT (`/api/*`). Full project docs and end-to-end setup live in the **[root README](../README.md)**.
-
----
-
-## What this frontend covers
-
-- **Login / Register** — JWT session; create account with role selection
-- **App shell** — sidebar + RBAC-aware navigation
-- **Dashboard** — KPIs and vehicle ROI chart
-- **Fleet / Drivers / Trips / Maintenance / Fuel & Expenses** — CRUD and workflows wired to the API
-- **Analytics** — ROI, fuel efficiency, driver safety, odometer, route capacity map (independent filters per chart)
-- **Settings** — profile / preferences surface
-
----
+- Live app: https://haulline.ashmeet.tech/
+- Main project documentation: [../README.md](../README.md)
+- Go backend: [../backend-go/README.md](../backend-go/README.md)
 
 ## Stack
 
-| Piece | Version / notes |
-|-------|-----------------|
-| Next.js | 15 (App Router) |
-| React | 19 |
-| TypeScript | yes |
-| Styling | Tailwind CSS 3 |
-| UI | Tremor-style components (Button, Input, Select, Table, Sidebar, BarChart, …) |
-| Charts | Recharts via Tremor `BarChart` + custom SVG route map |
-| Icons | Lucide / Remixicon |
-| Themes | `next-themes` (light/dark) |
+| Area | Technology |
+|---|---|
+| Framework | Next.js 15 (App Router) |
+| UI | React 19, TypeScript |
+| Styling | Tailwind CSS 4 |
+| Maps | Leaflet and React Leaflet |
+| Charts | Recharts |
+| Icons | Lucide and Remixicon |
+| Theme | next-themes |
 
-API base URL: `src/data/data.ts` → `http://localhost:8000/api` (or `NEXT_PUBLIC_API_URL`).
+The frontend communicates with the Go HTTP API. The API base URL is configured through `NEXT_PUBLIC_API_URL`; the local default in `src/data/data.ts` is `http://localhost:8000/api/v1`.
 
-Auth helper: `src/lib/api.ts` (Bearer token, login/register helpers).  
-Roles: `src/lib/rbacConfig.ts`.
+## Local development
 
----
-
-## Prerequisites
-
-- Node.js **18+** and **npm**
-- Backend running on **http://127.0.0.1:8000** (see root README)
-
----
-
-## Setup
-
-From the repo root:
+Prerequisites: Node.js and a running Hauline backend. Follow the [backend setup](../backend-go/README.md) and the [root README](../README.md) for the full local stack.
 
 ```bash
 cd frontend
@@ -54,72 +30,24 @@ npm install
 npm run dev
 ```
 
-Open **http://localhost:3000**.
+Open http://localhost:3000.
 
-You will be redirected to `/login` until authenticated.
+Set `NEXT_PUBLIC_API_URL` when the backend API is not available at the default local URL. Keep secrets and server-only credentials out of `NEXT_PUBLIC_*` variables because values with that prefix are exposed to the browser.
 
-### Demo accounts
-
-Password: Provided during seed or created via cmd/admin
-
-| Email | Role |
-|-------|------|
-| `manager@transitops.com` | Fleet Manager |
-| `safety@transitops.com` | Safety Officer |
-| `finance@transitops.com` | Financial Analyst |
-| `admin@transitops.com` | Admin |
-
-Or use **Create account** → `/register`.
-
----
-
-## Scripts
+## Useful scripts
 
 ```bash
-npm run dev      # development server (port 3000)
-npm run build    # production build
-npm run start    # serve production build
-npm run lint     # ESLint
+npm run dev       # Start the development server
+npm run build     # Build the production app
+npm run start     # Serve the production build
+npm run lint      # Run Next.js linting
+npm run typecheck # Run TypeScript checks
+npm test          # Run frontend unit tests
+npm run test:e2e  # Run Playwright end-to-end tests
 ```
 
----
+## Product areas
 
-## Folder map
+The frontend supports the workflows described in the [main README](../README.md), including fleet operations, trips and dispatch, live freight tracking, document review, finance, invoicing, and driver settlements.
 
-```text
-frontend/
-├── public/
-├── src/
-│   ├── app/                    # routes
-│   │   ├── login/
-│   │   ├── register/
-│   │   ├── dashboard/
-│   │   ├── fleet/
-│   │   ├── drivers/
-│   │   ├── trips/
-│   │   ├── maintenance/
-│   │   ├── fuel-and-expenses/
-│   │   ├── analytics/
-│   │   └── settings/
-│   ├── components/
-│   │   ├── AppShell.tsx        # auth gate + layout
-│   │   ├── ui/navigation/      # sidebar, breadcrumbs, profile
-│   │   └── …                   # Tremor primitives + charts
-│   ├── data/data.ts            # BACKEND_URL
-│   ├── lib/
-│   │   ├── api.ts              # fetch + JWT
-│   │   ├── ProfileContext.tsx
-│   │   └── rbacConfig.ts
-│   └── types/
-├── package.json
-└── README.md
-```
-
----
-
-## Notes
-
-- Start the **backend first**, then this app.
-- If pages show unauthorized / empty data, check the API is up and `BACKEND_URL` matches.
-- UI components originated from the [Tremor Planner](https://tremor.so) template; product branding and pages are haulline-specific.
-- For architecture, seed data, and backend commands, see the [main project README](../README.md).
+The hosted sample environment uses simulated GPS/vehicle telemetry. See the main README for the product walkthrough, architecture, screenshots, and current demo limitations.
